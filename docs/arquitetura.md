@@ -1,0 +1,59 @@
+# Como funciona
+
+App estático em `app/`, em JavaScript puro, sem etapa de compilação e sem dependências. Os arquivos marcados com ● não usam tela nem som e são cobertos por `npm test`.
+
+| Arquivo | Função |
+|---|---|
+| `js/app.js` | telas e fluxo do treino, resultado, ajustes |
+| `js/audio.js` | toca as vozes, metrônomo, mistura do conjunto e captura do microfone |
+| `js/worklet.js` | recebe as amostras do microfone na linha de áudio |
+| `js/pitch.js` ● | descobre a nota cantada |
+| `js/scoring.js` ● | compara com a música, tolerâncias, atraso |
+| `js/roll.js` | desenha as barras e a linha da voz |
+| `js/lesson.js` ● | regras das lições |
+| `js/trainer.js` | telas das lições |
+| `js/recording.js` ● | gravação alinhada ao relógio de áudio |
+| `js/store.js` | gravações no aparelho (IndexedDB) |
+| `js/ensemble.js` | tela "Ouvir o conjunto" |
+| `sw.js` | funcionamento sem internet: rede primeiro, cópia guardada como reserva |
+
+Ao criar um arquivo novo em `app/`, inclua-o na lista do `sw.js` e aumente a versão do `CACHE`.
+
+## Detecção da nota
+Algoritmo YIN, de 65 a 1100 Hz, cerca de 47 medidas por segundo. Os testes exigem erro menor que 0,1 semitom do Mi grave (E2) ao Fá agudo (F5), inclusive com o som sem graves típico de microfone de celular. O navegador é instruído a desligar cancelamento de eco, redução de ruído e ganho automático.
+
+## Avaliação
+- Só conta a **parte estável** da nota; o ataque e a passagem para a seguinte são ignorados.
+- Vale a mediana do desvio na nota. Tolerância, em semitons: leve 0,6; normal 0,4; rigorosa 0,25.
+- Cada nota fica `ok`, `baixo`, `alto` ou `mudo`. A porcentagem é ponderada pela duração.
+
+## Atraso e sincronia
+O instante de cada amostra vem do relógio de áudio. Descontam-se o atraso informado pelo aparelho e o ajuste manual. Depois do treino, `estimateDelay` procura o deslocamento que melhor encaixa a voz na música; nas gravações, isso vira o ajuste inicial de "Acertar o tempo". Um atraso constante do próprio cantor é indistinguível do atraso do aparelho e também é corrigido.
+
+## Lições
+1. **Ache a sua nota:** descobre a altura confortável, base das outras.
+2. **Suba e desça:** leva a bolinha até a faixa, como uma sirene.
+3. **Imite a nota:** ouve e canta igual.
+4. **Escadinha:** degraus em sequência.
+
+Depois de uns 9 segundos tentando, o app toca um som que sai da nota da pessoa e desliza até o alvo.
+
+## Formato da música
+`app/songs/*.json`, gerado por script em `tools/`:
+
+```json
+{
+  "format": 1, "id": "noite-feliz", "title": "Noite Feliz", "credit": "…",
+  "bpm": 88, "beatsPerBar": 3,
+  "phrases": [{ "from": 0, "to": 12 }],
+  "voices": [{ "id": "soprano", "name": "Soprano", "hint": "…",
+    "notes": [{ "beat": 0, "dur": 1.5, "midi": 65, "text": "Noi-" }] }]
+}
+```
+`beat` e `dur` são em tempos. No texto, `-` no fim indica que a palavra continua, e `~` que a sílaba anterior segue em outra nota.
+
+## Limites conhecidos
+- **Fone** é necessário para treinar a música e gravar; com fio funciona melhor. Com Bluetooth, o celular pode cair para o "modo chamada".
+- O app para quando sai do primeiro plano.
+- Limpar os dados do navegador apaga gravações e progresso.
+- O link publicado é público; só foi pedido aos buscadores que não o mostrem.

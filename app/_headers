@@ -1,0 +1,5 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex
+  Permissions-Policy: microphone=(self), camera=(), geolocation=()
+  Cache-Control: no-cache

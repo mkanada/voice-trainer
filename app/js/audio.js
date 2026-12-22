@@ -1,0 +1,200 @@
+// Som: toca as vozes e captura o microfone. Só usa recursos que existem no Chrome e no Safari.
+import { midiToHz, PitchDetector } from './pitch.js';
+import { songStart } from './recording.js';
+
+const PAN = { soprano: -0.5, contralto: 0.4, tenor: -0.25, baixo: 0.5 };
+
+export class Session {
+  constructor() { this.nodes = []; this.closed = false; }
+
+  /** Tem de ser chamado a partir de um toque na tela (exigência do iPhone). */
+  async open({ mic, onPitch, onAudio }) {
+    // Safari: avisa que vamos tocar e gravar ao mesmo tempo.
+    if (navigator.audioSession) navigator.audioSession.type = mic ? 'play-and-record' : 'playback';
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    this.ctx = new Ctx({ latencyHint: 'interactive' });
+    const resumed = this.ctx.resume();
+    if (mic) {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('inseguro');
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+      });
+      if (this.closed) { this.stream.getTracks().forEach((t) => t.stop()); return; }
+      this.track = this.stream.getAudioTracks()[0];
+      await this.ctx.audioWorklet.addModule(new URL('./worklet.js', import.meta.url));
+      if (this.closed) return;
+      const detector = new PitchDetector(this.ctx.sampleRate);
+      this.source = this.ctx.createMediaStreamSource(this.stream);
+      this.capture = new AudioWorkletNode(this.ctx, 'capture');
+      this.capture.port.onmessage = ({ data }) => {
+        if (this.closed) return;
+        onAudio?.(data.data, data.time);
+        const r = detector.push(data.data);
+        onPitch({ ...r, time: data.time - detector.windowSec / 2 });
+      };
+      const mute = this.ctx.createGain();
+      mute.gain.value = 0;
+      this.source.connect(this.capture).connect(mute).connect(this.ctx.destination);
+    }
+    await resumed;
+  }
+
+  get outputDelay() { return this.ctx.outputLatency || this.ctx.baseLatency || 0; }
+  get inputDelay() { return this.track?.getSettings?.().latency || 0; }
+
+  /** Um som contínuo por um caminho de notas [[midi, segundos, desliza?]]. Devolve o instante em que acaba. */
+  tone(out, path, start, level) {
+    const { ctx } = this;
+    this.wave ??= ctx.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, .55, .35, .18, .1, .05]));
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.setPeriodicWave(this.wave);
+    let t = start;
+    osc.frequency.setValueAtTime(midiToHz(path[0][0]), start);
+    for (const [midi, dur, slide] of path) {
+      if (slide) osc.frequency.exponentialRampToValueAtTime(midiToHz(midi), t + dur);
+      else osc.frequency.setValueAtTime(midiToHz(midi), t);
+      t += dur;
+    }
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(level, start + 0.03);
+    g.gain.setValueAtTime(level, Math.max(start + 0.03, t - 0.07));
+    g.gain.linearRampToValueAtTime(0, t - 0.01);
+    osc.connect(g).connect(out);
+    osc.start(start);
+    osc.stop(t);
+    this.nodes.push(osc);
+    return t;
+  }
+
+  /** Lições: toca o caminho direto na saída. */
+  path(path, start) { return this.tone(this.ctx.destination, path, start, 0.3); }
+
+  /** Batida de metrônomo, tipo bloco de madeira. */
+  click(out, time, strong) {
+    const { ctx } = this;
+    for (const [hz, level, decay] of [[strong ? 1500 : 1050, strong ? .6 : .42, .07], [strong ? 3900 : 2750, .18, .025]]) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.frequency.setValueAtTime(hz * 1.15, time);
+      osc.frequency.exponentialRampToValueAtTime(hz, time + 0.012);
+      g.gain.setValueAtTime(0, time);
+      g.gain.linearRampToValueAtTime(level, time + 0.001);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+      osc.connect(g).connect(out);
+      osc.start(time);
+      osc.stop(time + decay + 0.01);
+      this.nodes.push(osc);
+    }
+  }
+
+  /** Sininho de acerto. */
+  chime(time) {
+    for (const [i, hz] of [1047, 1568].entries()) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      const t = time + i * 0.11;
+      osc.frequency.value = hz;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.52);
+      this.nodes.push(osc);
+    }
+  }
+
+  /** Agenda tudo de uma vez. t0 = instante (do relógio de áudio) em que o tempo `from` soa. */
+  play(song, { voiceId, from, to, bpm, volMe, volOthers, countBeats, cue }) {
+    const { ctx } = this;
+    const sec = 60 / bpm;
+    const t0 = ctx.currentTime + 0.25 + countBeats * sec;
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.connect(ctx.destination);
+    this.me = ctx.createGain();
+    this.others = ctx.createGain();
+    this.me.connect(limiter);
+    this.others.connect(limiter);
+    this.volumes(volMe, volOthers);
+    const note = (out, midi, start, dur, level) => this.tone(out, [[midi, dur]], start, level);
+
+    for (const v of song.voices) {
+      const mine = v.id === voiceId;
+      let out = mine ? this.me : this.others;
+      if (!mine && ctx.createStereoPanner) {
+        const pan = ctx.createStereoPanner();
+        pan.pan.value = PAN[v.id] ?? 0;
+        pan.connect(out);
+        out = pan;
+      }
+      for (const n of v.notes) if (n.beat >= from && n.beat < to) note(out, n.midi, t0 + (n.beat - from) * sec, n.dur * sec, mine ? .3 : .16);
+    }
+    // Contagem com batidas secas. Para cantar, a nota inicial soa uma vez, suave, para a pessoa entrar no tom.
+    for (let i = 0; i < countBeats; i++) this.click(limiter, t0 - (countBeats - i) * sec, i === 0);
+    if (cue) {
+      const first = song.voices.find((v) => v.id === voiceId).notes.find((n) => n.beat >= from);
+      note(limiter, first.midi, t0 - countBeats * sec + 0.08, sec * 1.7, 0.13);
+    }
+    return t0;
+  }
+
+  /** Toca o conjunto a partir de `from` segundos. tracks: [{voice, take|null, source: 'take'|'app'|'off', volume}] */
+  mix(song, tracks, from = 0) {
+    const { ctx } = this;
+    const sec = 60 / song.bpm;
+    const t0 = ctx.currentTime + 0.25; // instante em que soa a posição `from`
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.connect(ctx.destination);
+    this.levels = new Map();
+    for (const t of tracks) {
+      let out = limiter;
+      if (ctx.createStereoPanner) {
+        out = ctx.createStereoPanner();
+        out.pan.value = PAN[t.voice.id] ?? 0;
+        out.connect(limiter);
+      }
+      const app = ctx.createGain();
+      const rec = ctx.createGain();
+      app.connect(out);
+      rec.connect(out);
+      this.levels.set(t.voice.id, { app, rec });
+      this.mixLevel(t);
+      for (const n of t.voice.notes) {
+        const at = n.beat * sec - from;
+        if (at >= 0) this.tone(app, [[n.midi, n.dur * sec]], t0 + at, 0.22);
+      }
+      if (!t.take) continue;
+      const buffer = ctx.createBuffer(1, t.take.pcm.length, t.take.rate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = t.take.pcm[i] / 32768;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(rec);
+      const offset = songStart(t.take) + from;
+      if (offset >= 0) src.start(t0, offset); else src.start(t0 - offset, 0);
+      this.nodes.push(src);
+    }
+    return t0;
+  }
+  mixLevel(t) {
+    const g = this.levels?.get(t.voice.id);
+    if (!g) return;
+    g.app.gain.value = t.source === 'app' ? t.volume : 0;
+    g.rec.gain.value = t.source === 'take' && t.take ? t.volume * t.take.gain : 0;
+  }
+
+  volumes(me, others) {
+    if (!this.me) return;
+    this.me.gain.value = me;
+    this.others.gain.value = others;
+  }
+
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    for (const n of this.nodes) { try { n.stop(); } catch { /* já parou */ } }
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.ctx?.close().catch(() => {});
+  }
+}

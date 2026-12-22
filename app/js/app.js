@@ -1,0 +1,372 @@
+import { Session } from './audio.js';
+import { Roll } from './roll.js';
+import { createEnsemble } from './ensemble.js';
+import { Take, autoGain, songStart } from './recording.js';
+import { listTakes, saveTake } from './store.js';
+import { createTrainer } from './trainer.js';
+import { TOLERANCE, pitchDiff, median, verdict, scoreNotes, percentOk, mainProblem, estimateDelay } from './scoring.js';
+
+const $ = (id) => document.getElementById(id);
+const COUNT = 3;
+
+const defaults = { voice: null, speed: 1, level: 'normal', volMe: 0.7, volOthers: 0.4, withOthers: false, anyOctave: true, diag: false, delay: 0, phonesOk: false, base: null, lessons: [] };
+let prefs = { ...defaults };
+try { prefs = { ...defaults, ...JSON.parse(localStorage.getItem('prefs')) }; } catch { /* primeira vez ou sem armazenamento */ }
+const save = () => { try { localStorage.setItem('prefs', JSON.stringify(prefs)); } catch { /* segue sem guardar */ } };
+
+const song = await (await fetch('songs/noite-feliz.json')).json();
+const roll = new Roll($('roll'));
+let voice = null;
+let run = null;        // treino em andamento
+let last = null;       // último treino cantado, para mostrar na tela
+let suggested = null;  // atraso sugerido
+
+const othersVolume = () => (prefs.withOthers ? prefs.volOthers : 0);
+const bpm = () => song.bpm * prefs.speed;
+const phraseText = (p, notes) => notes.filter((n) => n.beat >= p.from && n.beat < p.to && n.text !== '~')
+  .map((n) => (n.text.endsWith('-') ? n.text.slice(0, -1) : `${n.text} `)).join('').trim();
+const section = () => {
+  const p = song.phrases[$('phrase').value];
+  return p ? { from: p.from, to: p.to } : { from: 0, to: song.phrases.at(-1).to };
+};
+
+// ---------- telas ----------
+function showHome() {
+  stop();
+  $('practice').hidden = true;
+  $('home').hidden = false;
+  for (const b of $('voices').children) b.classList.toggle('last', b.dataset.id === prefs.voice);
+  listTakes(song.id).then((t) => { $('ensemble-count').textContent = t.length ? `${t.length} de ${song.voices.length} vozes gravadas` : 'Grave cada voz e ouça todas juntas'; })
+    .catch(() => { $('ensemble-count').textContent = 'Este navegador não deixou guardar gravações'; });
+}
+function showPractice(id) {
+  voice = song.voices.find((v) => v.id === id);
+  prefs.voice = id;
+  save();
+  last = null;
+  $('p-voice').textContent = voice.name;
+  $('phrase').replaceChildren(new Option('Música inteira', 'all'), ...song.phrases.map((p, i) => new Option(phraseText(p, voice.notes), i)));
+  $('home').hidden = true;
+  $('practice').hidden = false;
+  idle();
+}
+const tell = (...a) => feedback($('feedback'), ...a);
+function feedback(el, state, big, small = '') {
+  if (el.dataset.state !== state) el.dataset.state = state;
+  if (el.children[0].textContent !== big) el.children[0].textContent = big;
+  if (el.children[1].textContent !== small) el.children[1].textContent = small;
+}
+function idle() {
+  $('start-row').hidden = false;
+  $('stop').hidden = true;
+  $('phrase').disabled = false;
+  $('diag').hidden = true;
+  tell('idle', '', 'Ouça a sua voz primeiro. Depois, cante junto.');
+  drawIdle();
+}
+function drawIdle() {
+  if (run || !voice) return;
+  const s = section();
+  roll.draw({ notes: voice.notes, beat: s.from, bpm: bpm(), ...s });
+}
+roll.onresize = drawIdle;
+
+// ---------- treino ----------
+async function start(mode) {
+  if (run) return;
+  const me = { mode, session: new Session(), ...section(), bpm: bpm(), frames: [], recent: [], states: new Map(), live: null, liveAt: 0, t0: null };
+  run = me;
+  $('start-row').hidden = true;
+  $('stop').hidden = false;
+  $('phrase').disabled = true;
+  tell('count', '', mode === 'sing' ? 'Preparando o microfone…' : 'Preparando…');
+  try {
+    await me.session.open({ mic: mode === 'sing', onPitch: (p) => hear(me, p), onAudio: (data, time) => me.take?.write(data, time) });
+  } catch (e) {
+    if (run !== me) return;
+    stop();
+    explain(e);
+    return;
+  }
+  if (run !== me) return;
+  me.t0 = me.session.play(song, { voiceId: voice.id, from: me.from, to: me.to, bpm: me.bpm, volMe: prefs.volMe, volOthers: othersVolume(), countBeats: COUNT, cue: mode === 'sing' });
+  // Só a música inteira em velocidade normal serve para juntar com as outras vozes.
+  if (mode === 'sing' && me.from === 0 && me.to === song.phrases.at(-1).to && prefs.speed === 1) {
+    me.take = new Take(me.session.ctx.sampleRate, me.t0, (me.to * 60) / me.bpm);
+  }
+  $('diag').hidden = !(prefs.diag && mode === 'sing');
+  try { me.lock = await navigator.wakeLock?.request('screen'); } catch { /* a tela pode apagar; não impede o treino */ }
+  if (run !== me) { me.lock?.release(); return; }
+  requestAnimationFrame(() => tick(me));
+}
+function stop() {
+  if (!run) return;
+  run.session.close();
+  run.lock?.release().catch(() => {});
+  run = null;
+  if (voice) idle();
+}
+function explain(e) {
+  console.error(e);
+  const text = {
+    NotAllowedError: 'O microfone está bloqueado. Toque no cadeado ao lado do endereço, libere o microfone e tente de novo.',
+    NotFoundError: 'Não encontrei um microfone neste aparelho.',
+    NotReadableError: 'O microfone está em uso por outro aplicativo. Feche a ligação ou o gravador e tente de novo.',
+  }[e.name] || (e.message === 'inseguro' ? 'O navegador só libera o microfone em um endereço seguro (https).' : `O áudio não abriu: ${e.message}`);
+  $('problem-text').textContent = text;
+  $('problem').showModal();
+}
+
+const beatAt = (r, time) => r.from + ((time - r.t0) * r.bpm) / 60;
+const noteAt = (b) => voice.notes.find((n) => b >= n.beat && b < n.beat + n.dur);
+
+/** Chega uma medida do microfone (~47 por segundo). */
+function hear(r, p) {
+  r.mic = p;
+  if (r.t0 === null || run !== r) return;
+  const delay = r.session.outputDelay + r.session.inputDelay + prefs.delay / 1000;
+  const beat = beatAt(r, p.time - delay);
+  if (beat < r.from || beat >= r.to) return;
+  r.delay = delay;
+  r.frames.push({ beat, midi: p.midi });
+  const note = noteAt(beat);
+  if (!note) return;
+  if (r.note !== note) { r.note = note; r.recent = []; r.noteSince = p.time; }
+  r.recent.push(p.midi);
+  if (r.recent.length > 7) r.recent.shift();
+  // Espera a voz assentar na nota nova antes de opinar.
+  if (p.time - r.noteSince < 0.14) return;
+  const heard = r.recent.filter((m) => m !== null);
+  if (heard.length >= 4) {
+    const diff = pitchDiff(median(heard), note.midi, prefs.anyOctave);
+    // Folga para sair do "Isso!", senão a mensagem fica piscando no limite.
+    const tol = TOLERANCE[prefs.level] + (r.live === 'ok' ? 0.08 : 0);
+    r.live = verdict(diff, tol);
+    r.diff = diff;
+    r.liveAt = p.time;
+  } else if (p.time - r.liveAt > 0.5) r.live = 'mudo';
+}
+
+function tick(r) {
+  if (run !== r) return;
+  const beat = beatAt(r, r.session.ctx.currentTime - r.session.outputDelay);
+  if (r.mode === 'sing') {
+    for (const n of voice.notes) {
+      if (n.beat < r.from || n.beat >= r.to || r.states.has(n) || beat < n.beat + n.dur + 0.4) continue;
+      r.states.set(n, score(r, [n])[0].state);
+    }
+  }
+  if (beat < r.from) tell('count', String(Math.min(COUNT, Math.ceil(r.from - beat))), r.mode === 'sing' ? 'Prepare a sua primeira nota' : '');
+  else if (r.mode === 'listen') tell('idle', '', 'Acompanhe as barras: mais alta, mais agudo');
+  else {
+    const far = Math.abs(r.diff) > 2 ? 'bastante' : 'um pouco';
+    if (r.live === 'ok') tell('ok', 'Isso!');
+    else if (r.live === 'baixo') tell('baixo', 'Suba ↑', far);
+    else if (r.live === 'alto') tell('alto', 'Desça ↓', far);
+    else if (r.live === 'mudo') tell('mudo', 'Cante!', 'Não estou ouvindo a sua voz');
+    else tell('count', 'Cante!');
+  }
+  roll.draw({ notes: voice.notes, beat, bpm: r.bpm, frames: r.frames, states: r.states, live: r.live, anyOctave: prefs.anyOctave, from: r.from, to: r.to });
+  if (!$('diag').hidden) diagnose(r);
+  if (beat > r.to + 0.6 * (r.bpm / 60)) { finish(r); return; }
+  requestAnimationFrame(() => tick(r));
+}
+const options = (r) => ({ bpm: r.bpm, tol: TOLERANCE[prefs.level], anyOctave: prefs.anyOctave });
+const score = (r, notes) => scoreNotes(notes, r.frames, options(r));
+
+function diagnose(r) {
+  const { ctx, track } = r.session;
+  const s = track?.getSettings?.() ?? {};
+  const ms = (v) => `${Math.round(v * 1000)} ms`;
+  const p = r.mic;
+  $('diag').textContent = [
+    p?.midi != null ? `voz ${p.hz.toFixed(1)} Hz  clareza ${p.clarity.toFixed(2)}` : 'voz —',
+    `volume ${p ? (20 * Math.log10(p.rms + 1e-6)).toFixed(0) : '—'} dB   desvio ${r.diff?.toFixed(2) ?? '—'}`,
+    `atraso saída ${ms(r.session.outputDelay)}  entrada ${ms(r.session.inputDelay)}  ajuste ${prefs.delay} ms`,
+    `${ctx.sampleRate} Hz  eco ${s.echoCancellation}  ruído ${s.noiseSuppression}  ganho ${s.autoGainControl}`,
+  ].join('\n');
+}
+
+// ---------- resultado ----------
+const ADVICE = {
+  ok: 'Muito bem!', baixo: 'Você ficou baixo: suba um pouco.', alto: 'Você ficou alto: desça um pouco.', mudo: 'Quase não ouvi a sua voz aqui.',
+};
+function finish(r) {
+  const notes = voice.notes.filter((n) => n.beat >= r.from && n.beat < r.to);
+  const { mode } = r;
+  stop();
+  if (mode !== 'sing') { tell('idle', '', 'Agora é a sua vez: toque em Cantar.'); return; }
+  const results = score(r, notes);
+  last = { results, frames: r.frames };
+  const est = estimateDelay(notes, r.frames, options(r));
+  // Diferenças pequenas são do próprio cantor, não do aparelho.
+  suggested = est === null ? null : Math.abs(est) < 0.04 ? prefs.delay : Math.max(-100, Math.min(500, prefs.delay + Math.round(est * 100) * 10));
+
+  const pct = percentOk(results);
+  offerTake(r, est, pct);
+  const silent = results.every((x) => x.state === 'mudo');
+  $('r-score').textContent = silent ? '' : `${pct}%`;
+  $('r-title').textContent = silent ? 'Não ouvi a sua voz' : pct >= 85 ? 'Muito afinado!' : pct >= 55 ? 'Está no caminho' : 'Vamos treinar por partes';
+  $('r-note').textContent = silent ? 'Chegue o microfone mais perto da boca e cante mais forte.' : 'do trecho cantado ficou afinado';
+  $('r-phrases').replaceChildren(...song.phrases.flatMap((p, i) => {
+    const part = results.filter((x) => x.note.beat >= p.from && x.note.beat < p.to);
+    if (!part.length) return [];
+    const li = document.createElement('li');
+    const words = document.createElement('div');
+    words.className = 'words';
+    for (const { note, state } of part) {
+      if (note.text === '~') continue;
+      const s = document.createElement('span');
+      s.className = `s-${state}`;
+      s.textContent = note.text.replace(/-$/, '');
+      words.append(s, note.text.endsWith('-') ? '' : ' ');
+    }
+    const advice = document.createElement('div');
+    advice.className = 'advice';
+    const problem = mainProblem(part);
+    const good = percentOk(part) >= 80;
+    advice.textContent = good && problem !== 'ok' ? 'Quase tudo certo.' : ADVICE[problem];
+    li.append(words, advice);
+    if (problem !== 'ok') {
+      const b = document.createElement('button');
+      b.textContent = 'Treinar';
+      b.setAttribute('aria-label', `Treinar o trecho ${phraseText(p, voice.notes)}`);
+      b.onclick = () => { $('phrase').value = i; $('result').close(); drawIdle(); start('sing'); };
+      li.append(b);
+    }
+    return [li];
+  }));
+  $('result').showModal();
+  $('result').scrollTop = 0;
+}
+
+// ---------- gravação ----------
+let fresh = null;    // gravação que acabou de ser feita, ainda não guardada
+let preview = null;
+function endPreview() {
+  preview?.close();
+  preview = null;
+  $('r-hear').textContent = 'Ouvir como ficou';
+}
+async function offerTake(r, est, pct) {
+  endPreview();
+  fresh = null;
+  const silent = !r.frames.some((f) => f.midi !== null);
+  $('r-rec').hidden = silent;
+  $('r-hear').parentElement.hidden = !r.take;
+  $('r-save').disabled = false;
+  $('r-save').textContent = 'Guardar no conjunto';
+  $('r-rec-note').textContent = r.take ? '' : 'Para guardar no conjunto, cante a música inteira na velocidade normal.';
+  if (!r.take || silent) return;
+  const { pcm, rate } = r.take;
+  // O que sobrar de atraso depois da compensação do aparelho é acertado aqui, medido pela própria voz.
+  const nudge = est !== null && Math.abs(est) <= 0.3 ? est : 0;
+  const mine = { song: song.id, voice: voice.id, rate, pcm, delay: r.delay ?? 0, nudge, gain: autoGain(pcm, rate), percent: pct, date: Date.now() };
+  fresh = mine;
+  try {
+    if ((await listTakes(song.id)).some((t) => t.voice === mine.voice) && fresh === mine && !$('r-save').disabled) $('r-save').textContent = 'Trocar a gravação guardada';
+  } catch { /* o erro aparece ao guardar */ }
+}
+$('r-hear').onclick = async () => {
+  if (preview) { endPreview(); return; }
+  const s = preview = new Session();
+  $('r-hear').textContent = 'Parar';
+  const v = song.voices.find((x) => x.id === fresh.voice);
+  try { await s.open({ mic: false }); } catch (e) { endPreview(); explain(e); return; }
+  if (preview !== s) return;
+  s.mix(song, [{ voice: v, take: fresh, source: 'take', volume: 1 }]);
+  setTimeout(() => { if (preview === s) endPreview(); }, (fresh.pcm.length / fresh.rate - songStart(fresh) + 0.3) * 1000);
+};
+$('r-save').onclick = async () => {
+  $('r-save').disabled = true;
+  try {
+    await saveTake(fresh);
+    $('r-save').textContent = 'Guardada ✓';
+    $('r-rec-note').textContent = 'Ficou só neste aparelho. Ouça com as outras em “Ouvir o conjunto”, na tela inicial.';
+  } catch (e) {
+    $('r-save').disabled = false;
+    $('r-rec-note').textContent = e.name === 'QuotaExceededError' ? 'Não há espaço livre no aparelho para guardar.' : `Não deu para guardar: ${e.message}`;
+  }
+};
+$('result').addEventListener('close', endPreview);
+
+/** Mostra o que este navegador consegue comprimir; vai orientar o envio para a central. */
+async function showFormats() {
+  const ok = [];
+  for (const [name, type] of [['Opus/WebM', 'audio/webm;codecs=opus'], ['AAC/MP4', 'audio/mp4;codecs=mp4a.40.2'], ['Opus/MP4', 'audio/mp4;codecs=opus']]) {
+    if (window.MediaRecorder?.isTypeSupported(type)) ok.push(name);
+  }
+  const enc = [];
+  for (const [name, codec] of [['Opus', 'opus'], ['AAC', 'mp4a.40.2']]) {
+    const r = await window.AudioEncoder?.isConfigSupported({ codec, sampleRate: 48000, numberOfChannels: 1, bitrate: 96000 }).catch(() => null);
+    if (r?.supported) enc.push(name);
+  }
+  $('formats').textContent = `Formatos deste navegador. Gravador: ${ok.join(', ') || 'nenhum'}. Codificador: ${enc.join(', ') || 'nenhum'}.`;
+}
+
+// ---------- ajustes ----------
+function fillSettings() {
+  $('speed').value = prefs.speed;
+  $('level').value = prefs.level;
+  $('vol-me').value = prefs.volMe;
+  $('vol-others').value = prefs.volOthers;
+  $('any-octave').checked = prefs.anyOctave;
+  $('show-diag').checked = prefs.diag;
+  $('delay').value = prefs.delay;
+  $('delay-out').textContent = `${prefs.delay} ms`;
+  const has = suggested !== null;
+  $('delay-tip').textContent = has ? (suggested === prefs.delay ? 'O ajuste atual está bom para este aparelho.' : `No último treino, ${suggested} ms encaixou melhor a voz na música.`) : 'Cante a música inteira uma vez para o app sugerir um valor.';
+  $('use-delay').hidden = !has || suggested === prefs.delay;
+  $('use-delay').textContent = `Usar ${suggested} ms`;
+}
+const bind = (id, key, read) => $(id).addEventListener('input', (e) => {
+  prefs[key] = read(e.target);
+  save();
+  fillSettings();
+  run?.session.volumes(prefs.volMe, othersVolume());
+  drawIdle();
+});
+bind('speed', 'speed', (e) => Number(e.value));
+bind('level', 'level', (e) => e.value);
+bind('vol-me', 'volMe', (e) => Number(e.value));
+bind('vol-others', 'volOthers', (e) => Number(e.value));
+bind('with-others', 'withOthers', (e) => e.checked);
+bind('any-octave', 'anyOctave', (e) => e.checked);
+bind('show-diag', 'diag', (e) => e.checked);
+bind('delay', 'delay', (e) => Number(e.value));
+$('use-delay').onclick = () => { prefs.delay = suggested; save(); fillSettings(); };
+
+// ---------- botões ----------
+$('with-others').checked = prefs.withOthers;
+$('song-title').textContent = $('p-title').textContent = song.title;
+$('song-credit').textContent = song.credit;
+$('voices').replaceChildren(...song.voices.map((v) => {
+  const b = document.createElement('button');
+  b.dataset.id = v.id;
+  b.append(v.name, Object.assign(document.createElement('small'), { textContent: v.hint }));
+  b.onclick = () => showPractice(v.id);
+  return b;
+}));
+const singNow = () => (prefs.phonesOk ? start('sing') : $('phones').showModal());
+$('back').onclick = showHome;
+$('listen').onclick = () => start('listen');
+$('sing').onclick = singNow;
+$('stop').onclick = stop;
+$('again').onclick = () => { $('result').close(); start('sing'); };
+$('phones-ok').onclick = () => { prefs.phonesOk = true; save(); $('phones').close(); start('sing'); };
+$('phrase').onchange = drawIdle;
+$('open-settings').onclick = () => { stop(); showFormats(); fillSettings(); $('settings').showModal(); };
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); endPreview(); ensemble.stop(); trainer.interrupt(); } });
+const ensemble = createEnsemble({
+  song, explain, goHome: showHome,
+  sing(id) { showPractice(id); $('phrase').value = 'all'; prefs.speed = 1; save(); drawIdle(); singNow(); },
+});
+$('open-ensemble').onclick = () => ensemble.show();
+$('e-song').textContent = song.title;
+const trainer = createTrainer({ prefs, save, explain, feedback, goHome: showHome });
+$('learn').onclick = trainer.showList;
+
+showHome();
+window.__treino = { trainer, ensemble, get run() { return run; }, get last() { return last; }, noteAt, beatAt }; // usado pelo teste automático
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);

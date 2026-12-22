@@ -1,0 +1,13 @@
+{
+  "name": "voice-trainer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/server.mjs",
+    "celular": "bash tools/celular.sh",
+    "musica": "node tools/make-noite-feliz.mjs",
+    "test": "node --test test/*.test.mjs",
+    "publicar": "npm test && npx --yes wrangler@4 deploy"
+  }
+}

@@ -1,0 +1,1168 @@
+{
+ "format": 1,
+ "id": "noite-feliz",
+ "title": "Noite Feliz",
+ "credit": "Franz Xaver Gruber",
+ "bpm": 88,
+ "beatsPerBar": 3,
+ "phrases": [
+  {
+   "from": 0,
+   "to": 12
+  },
+  {
+   "from": 12,
+   "to": 24
+  },
+  {
+   "from": 24,
+   "to": 36
+  },
+  {
+   "from": 36,
+   "to": 48
+  },
+  {
+   "from": 48,
+   "to": 60
+  },
+  {
+   "from": 60,
+   "to": 72
+  }
+ ],
+ "voices": [
+  {
+   "id": "soprano",
+   "name": "Soprano",
+   "hint": "Feminina, mais aguda",
+   "notes": [
+    {
+     "beat": 0,
+     "dur": 1.5,
+     "midi": 65,
+     "text": "Noi-"
+    },
+    {
+     "beat": 1.5,
+     "dur": 0.5,
+     "midi": 67,
+     "text": "te"
+    },
+    {
+     "beat": 2,
+     "dur": 1,
+     "midi": 65,
+     "text": "fe-"
+    },
+    {
+     "beat": 3,
+     "dur": 3,
+     "midi": 62,
+     "text": "liz!"
+    },
+    {
+     "beat": 6,
+     "dur": 1.5,
+     "midi": 65,
+     "text": "Noi-"
+    },
+    {
+     "beat": 7.5,
+     "dur": 0.5,
+     "midi": 67,
+     "text": "te"
+    },
+    {
+     "beat": 8,
+     "dur": 1,
+     "midi": 65,
+     "text": "fe-"
+    },
+    {
+     "beat": 9,
+     "dur": 3,
+     "midi": 62,
+     "text": "liz!"
+    },
+    {
+     "beat": 12,
+     "dur": 2,
+     "midi": 72,
+     "text": "Ó"
+    },
+    {
+     "beat": 14,
+     "dur": 1,
+     "midi": 72,
+     "text": "Se-"
+    },
+    {
+     "beat": 15,
+     "dur": 3,
+     "midi": 69,
+     "text": "nhor,"
+    },
+    {
+     "beat": 18,
+     "dur": 2,
+     "midi": 70,
+     "text": "Deus"
+    },
+    {
+     "beat": 20,
+     "dur": 1,
+     "midi": 70,
+     "text": "de a-"
+    },
+    {
+     "beat": 21,
+     "dur": 3,
+     "midi": 65,
+     "text": "mor,"
+    },
+    {
+     "beat": 24,
+     "dur": 2,
+     "midi": 67,
+     "text": "Po-"
+    },
+    {
+     "beat": 26,
+     "dur": 1,
+     "midi": 67,
+     "text": "bre-"
+    },
+    {
+     "beat": 27,
+     "dur": 1.5,
+     "midi": 70,
+     "text": "zi-"
+    },
+    {
+     "beat": 28.5,
+     "dur": 0.5,
+     "midi": 69,
+     "text": "nho"
+    },
+    {
+     "beat": 29,
+     "dur": 1,
+     "midi": 67,
+     "text": "nas-"
+    },
+    {
+     "beat": 30,
+     "dur": 1.5,
+     "midi": 65,
+     "text": "ceu"
+    },
+    {
+     "beat": 31.5,
+     "dur": 0.5,
+     "midi": 67,
+     "text": "em"
+    },
+    {
+     "beat": 32,
+     "dur": 1,
+     "midi": 65,
+     "text": "Be-"
+    },
+    {
+     "beat": 33,
+     "dur": 3,
+     "midi": 62,
+     "text": "lém."
+    },
+    {
+     "beat": 36,
+     "dur": 2,
+     "midi": 67,
+     "text": "Eis"
+    },
+    {
+     "beat": 38,
+     "dur": 1,
+     "midi": 67,
+     "text": "na"
+    },
+    {
+     "beat": 39,
+     "dur": 1.5,
+     "midi": 70,
+     "text": "la-"
+    },
+    {
+     "beat": 40.5,
+     "dur": 0.5,
+     "midi": 69,
+     "text": "pa"
+    },
+    {
+     "beat": 41,
+     "dur": 1,
+     "midi": 67,
+     "text": "Je-"
+    },
+    {
+     "beat": 42,
+     "dur": 1.5,
+     "midi": 65,
+     "text": "sus,"
+    },
+    {
+     "beat": 43.5,
+     "dur": 0.5,
+     "midi": 67,
+     "text": "nos-"
+    },
+    {
+     "beat": 44,
+     "dur": 1,
+     "midi": 65,
+     "text": "so"
+    },
+    {
+     "beat": 45,
+     "dur": 3,
+     "midi": 62,
+     "text": "bem."
+    },
+    {
+     "beat": 48,
+     "dur": 2,
+     "midi": 72,
+     "text": "Dor-"
+    },
+    {
+     "beat": 50,
+     "dur": 1,
+     "midi": 72,
+     "text": "me em"
+    },
+    {
+     "beat": 51,
+     "dur": 1.5,
+     "midi": 75,
+     "text": "paz,"
+    },
+    {
+     "beat": 52.5,
+     "dur": 0.5,
+     "midi": 72,
+     "text": "ó"
+    },
+    {
+     "beat": 53,
+     "dur": 1,
+     "midi": 69,
+     "text": "Je-"
+    },
+    {
+     "beat": 54,
+     "dur": 3,
+     "midi": 70,
+     "text": "sus!"
+    },
+    {
+     "beat": 57,
+     "dur": 3,
+     "midi": 74,
+     "text": "~"
+    },
+    {
+     "beat": 60,
+     "dur": 1.5,
+     "midi": 70,
+     "text": "Dor-"
+    },
+    {
+     "beat": 61.5,
+     "dur": 0.5,
+     "midi": 65,
+     "text": "me em"
+    },
+    {
+     "beat": 62,
+     "dur": 1,
+     "midi": 62,
+     "text": "paz,"
+    },
+    {
+     "beat": 63,
+     "dur": 1.5,
+     "midi": 65,
+     "text": "ó"
+    },
+    {
+     "beat": 64.5,
+     "dur": 0.5,
+     "midi": 63,
+     "text": "~"
+    },
+    {
+     "beat": 65,
+     "dur": 1,
+     "midi": 60,
+     "text": "Je-"
+    },
+    {
+     "beat": 66,
+     "dur": 6,
+     "midi": 58,
+     "text": "sus!"
+    }
+   ]
+  },
+  {
+   "id": "contralto",
+   "name": "Contralto",
+   "hint": "Feminina, mais grave",
+   "notes": [
+    {
+     "beat": 0,
+     "dur": 1.5,
+     "midi": 62,
+     "text": "Noi-"
+    },
+    {
+     "beat": 1.5,
+     "dur": 0.5,
+     "midi": 63,
+     "text": "te"
+    },
+    {
+     "beat": 2,
+     "dur": 1,
+     "midi": 62,
+     "text": "fe-"
+    },
+    {
+     "beat": 3,
+     "dur": 3,
+     "midi": 58,
+     "text": "liz!"
+    },
+    {
+     "beat": 6,
+     "dur": 1.5,
+     "midi": 62,
+     "text": "Noi-"
+    },
+    {
+     "beat": 7.5,
+     "dur": 0.5,
+     "midi": 63,
+     "text": "te"
+    },
+    {
+     "beat": 8,
+     "dur": 1,
+     "midi": 62,
+     "text": "fe-"
+    },
+    {
+     "beat": 9,
+     "dur": 3,
+     "midi": 58,
+     "text": "liz!"
+    },
+    {
+     "beat": 12,
+     "dur": 2,
+     "midi": 63,
+     "text": "Ó"
+    },
+    {
+     "beat": 14,
+     "dur": 1,
+     "midi": 63,
+     "text": "Se-"
+    },
+    {
+     "beat": 15,
+     "dur": 3,
+     "midi": 63,
+     "text": "nhor,"
+    },
+    {
+     "beat": 18,
+     "dur": 2,
+     "midi": 62,
+     "text": "Deus"
+    },
+    {
+     "beat": 20,
+     "dur": 1,
+     "midi": 62,
+     "text": "de a-"
+    },
+    {
+     "beat": 21,
+     "dur": 3,
+     "midi": 62,
+     "text": "mor,"
+    },
+    {
+     "beat": 24,
+     "dur": 2,
+     "midi": 63,
+     "text": "Po-"
+    },
+    {
+     "beat": 26,
+     "dur": 1,
+     "midi": 63,
+     "text": "bre-"
+    },
+    {
+     "beat": 27,
+     "dur": 1.5,
+     "midi": 67,
+     "text": "zi-"
+    },
+    {
+     "beat": 28.5,
+     "dur": 0.5,
+     "midi": 65,
+     "text": "nho"
+    },
+    {
+     "beat": 29,
+     "dur": 1,
+     "midi": 63,
+     "text": "nas-"
+    },
+    {
+     "beat": 30,
+     "dur": 1.5,
+     "midi": 62,
+     "text": "ceu"
+    },
+    {
+     "beat": 31.5,
+     "dur": 0.5,
+     "midi": 63,
+     "text": "em"
+    },
+    {
+     "beat": 32,
+     "dur": 1,
+     "midi": 62,
+     "text": "Be-"
+    },
+    {
+     "beat": 33,
+     "dur": 3,
+     "midi": 58,
+     "text": "lém."
+    },
+    {
+     "beat": 36,
+     "dur": 2,
+     "midi": 63,
+     "text": "Eis"
+    },
+    {
+     "beat": 38,
+     "dur": 1,
+     "midi": 63,
+     "text": "na"
+    },
+    {
+     "beat": 39,
+     "dur": 1.5,
+     "midi": 67,
+     "text": "la-"
+    },
+    {
+     "beat": 40.5,
+     "dur": 0.5,
+     "midi": 65,
+     "text": "pa"
+    },
+    {
+     "beat": 41,
+     "dur": 1,
+     "midi": 63,
+     "text": "Je-"
+    },
+    {
+     "beat": 42,
+     "dur": 1.5,
+     "midi": 62,
+     "text": "sus,"
+    },
+    {
+     "beat": 43.5,
+     "dur": 0.5,
+     "midi": 63,
+     "text": "nos-"
+    },
+    {
+     "beat": 44,
+     "dur": 1,
+     "midi": 62,
+     "text": "so"
+    },
+    {
+     "beat": 45,
+     "dur": 3,
+     "midi": 58,
+     "text": "bem."
+    },
+    {
+     "beat": 48,
+     "dur": 2,
+     "midi": 63,
+     "text": "Dor-"
+    },
+    {
+     "beat": 50,
+     "dur": 1,
+     "midi": 63,
+     "text": "me em"
+    },
+    {
+     "beat": 51,
+     "dur": 1.5,
+     "midi": 69,
+     "text": "paz,"
+    },
+    {
+     "beat": 52.5,
+     "dur": 0.5,
+     "midi": 69,
+     "text": "ó"
+    },
+    {
+     "beat": 53,
+     "dur": 1,
+     "midi": 63,
+     "text": "Je-"
+    },
+    {
+     "beat": 54,
+     "dur": 3,
+     "midi": 62,
+     "text": "sus!"
+    },
+    {
+     "beat": 57,
+     "dur": 3,
+     "midi": 65,
+     "text": "~"
+    },
+    {
+     "beat": 60,
+     "dur": 1.5,
+     "midi": 65,
+     "text": "Dor-"
+    },
+    {
+     "beat": 61.5,
+     "dur": 0.5,
+     "midi": 62,
+     "text": "me em"
+    },
+    {
+     "beat": 62,
+     "dur": 1,
+     "midi": 58,
+     "text": "paz,"
+    },
+    {
+     "beat": 63,
+     "dur": 1.5,
+     "midi": 63,
+     "text": "ó"
+    },
+    {
+     "beat": 64.5,
+     "dur": 0.5,
+     "midi": 60,
+     "text": "~"
+    },
+    {
+     "beat": 65,
+     "dur": 1,
+     "midi": 57,
+     "text": "Je-"
+    },
+    {
+     "beat": 66,
+     "dur": 6,
+     "midi": 58,
+     "text": "sus!"
+    }
+   ]
+  },
+  {
+   "id": "tenor",
+   "name": "Tenor",
+   "hint": "Masculina, mais aguda",
+   "notes": [
+    {
+     "beat": 0,
+     "dur": 1.5,
+     "midi": 58,
+     "text": "Noi-"
+    },
+    {
+     "beat": 1.5,
+     "dur": 0.5,
+     "midi": 58,
+     "text": "te"
+    },
+    {
+     "beat": 2,
+     "dur": 1,
+     "midi": 58,
+     "text": "fe-"
+    },
+    {
+     "beat": 3,
+     "dur": 3,
+     "midi": 53,
+     "text": "liz!"
+    },
+    {
+     "beat": 6,
+     "dur": 1.5,
+     "midi": 58,
+     "text": "Noi-"
+    },
+    {
+     "beat": 7.5,
+     "dur": 0.5,
+     "midi": 58,
+     "text": "te"
+    },
+    {
+     "beat": 8,
+     "dur": 1,
+     "midi": 58,
+     "text": "fe-"
+    },
+    {
+     "beat": 9,
+     "dur": 3,
+     "midi": 53,
+     "text": "liz!"
+    },
+    {
+     "beat": 12,
+     "dur": 2,
+     "midi": 57,
+     "text": "Ó"
+    },
+    {
+     "beat": 14,
+     "dur": 1,
+     "midi": 57,
+     "text": "Se-"
+    },
+    {
+     "beat": 15,
+     "dur": 3,
+     "midi": 60,
+     "text": "nhor,"
+    },
+    {
+     "beat": 18,
+     "dur": 2,
+     "midi": 58,
+     "text": "Deus"
+    },
+    {
+     "beat": 20,
+     "dur": 1,
+     "midi": 58,
+     "text": "de a-"
+    },
+    {
+     "beat": 21,
+     "dur": 3,
+     "midi": 58,
+     "text": "mor,"
+    },
+    {
+     "beat": 24,
+     "dur": 2,
+     "midi": 58,
+     "text": "Po-"
+    },
+    {
+     "beat": 26,
+     "dur": 1,
+     "midi": 58,
+     "text": "bre-"
+    },
+    {
+     "beat": 27,
+     "dur": 1.5,
+     "midi": 58,
+     "text": "zi-"
+    },
+    {
+     "beat": 28.5,
+     "dur": 0.5,
+     "midi": 58,
+     "text": "nho"
+    },
+    {
+     "beat": 29,
+     "dur": 1,
+     "midi": 58,
+     "text": "nas-"
+    },
+    {
+     "beat": 30,
+     "dur": 1.5,
+     "midi": 58,
+     "text": "ceu"
+    },
+    {
+     "beat": 31.5,
+     "dur": 0.5,
+     "midi": 58,
+     "text": "em"
+    },
+    {
+     "beat": 32,
+     "dur": 1,
+     "midi": 58,
+     "text": "Be-"
+    },
+    {
+     "beat": 33,
+     "dur": 3,
+     "midi": 53,
+     "text": "lém."
+    },
+    {
+     "beat": 36,
+     "dur": 2,
+     "midi": 58,
+     "text": "Eis"
+    },
+    {
+     "beat": 38,
+     "dur": 1,
+     "midi": 58,
+     "text": "na"
+    },
+    {
+     "beat": 39,
+     "dur": 1.5,
+     "midi": 58,
+     "text": "la-"
+    },
+    {
+     "beat": 40.5,
+     "dur": 0.5,
+     "midi": 58,
+     "text": "pa"
+    },
+    {
+     "beat": 41,
+     "dur": 1,
+     "midi": 58,
+     "text": "Je-"
+    },
+    {
+     "beat": 42,
+     "dur": 1.5,
+     "midi": 58,
+     "text": "sus,"
+    },
+    {
+     "beat": 43.5,
+     "dur": 0.5,
+     "midi": 58,
+     "text": "nos-"
+    },
+    {
+     "beat": 44,
+     "dur": 1,
+     "midi": 58,
+     "text": "so"
+    },
+    {
+     "beat": 45,
+     "dur": 3,
+     "midi": 53,
+     "text": "bem."
+    },
+    {
+     "beat": 48,
+     "dur": 2,
+     "midi": 57,
+     "text": "Dor-"
+    },
+    {
+     "beat": 50,
+     "dur": 1,
+     "midi": 57,
+     "text": "me em"
+    },
+    {
+     "beat": 51,
+     "dur": 1.5,
+     "midi": 60,
+     "text": "paz,"
+    },
+    {
+     "beat": 52.5,
+     "dur": 0.5,
+     "midi": 60,
+     "text": "ó"
+    },
+    {
+     "beat": 53,
+     "dur": 1,
+     "midi": 60,
+     "text": "Je-"
+    },
+    {
+     "beat": 54,
+     "dur": 3,
+     "midi": 58,
+     "text": "sus!"
+    },
+    {
+     "beat": 57,
+     "dur": 3,
+     "midi": 58,
+     "text": "~"
+    },
+    {
+     "beat": 60,
+     "dur": 1.5,
+     "midi": 58,
+     "text": "Dor-"
+    },
+    {
+     "beat": 61.5,
+     "dur": 0.5,
+     "midi": 58,
+     "text": "me em"
+    },
+    {
+     "beat": 62,
+     "dur": 1,
+     "midi": 53,
+     "text": "paz,"
+    },
+    {
+     "beat": 63,
+     "dur": 1.5,
+     "midi": 57,
+     "text": "ó"
+    },
+    {
+     "beat": 64.5,
+     "dur": 0.5,
+     "midi": 57,
+     "text": "~"
+    },
+    {
+     "beat": 65,
+     "dur": 1,
+     "midi": 51,
+     "text": "Je-"
+    },
+    {
+     "beat": 66,
+     "dur": 6,
+     "midi": 50,
+     "text": "sus!"
+    }
+   ]
+  },
+  {
+   "id": "baixo",
+   "name": "Baixo",
+   "hint": "Masculina, mais grave",
+   "notes": [
+    {
+     "beat": 0,
+     "dur": 1.5,
+     "midi": 46,
+     "text": "Noi-"
+    },
+    {
+     "beat": 1.5,
+     "dur": 0.5,
+     "midi": 46,
+     "text": "te"
+    },
+    {
+     "beat": 2,
+     "dur": 1,
+     "midi": 46,
+     "text": "fe-"
+    },
+    {
+     "beat": 3,
+     "dur": 3,
+     "midi": 46,
+     "text": "liz!"
+    },
+    {
+     "beat": 6,
+     "dur": 1.5,
+     "midi": 46,
+     "text": "Noi-"
+    },
+    {
+     "beat": 7.5,
+     "dur": 0.5,
+     "midi": 46,
+     "text": "te"
+    },
+    {
+     "beat": 8,
+     "dur": 1,
+     "midi": 46,
+     "text": "fe-"
+    },
+    {
+     "beat": 9,
+     "dur": 3,
+     "midi": 46,
+     "text": "liz!"
+    },
+    {
+     "beat": 12,
+     "dur": 2,
+     "midi": 53,
+     "text": "Ó"
+    },
+    {
+     "beat": 14,
+     "dur": 1,
+     "midi": 53,
+     "text": "Se-"
+    },
+    {
+     "beat": 15,
+     "dur": 3,
+     "midi": 53,
+     "text": "nhor,"
+    },
+    {
+     "beat": 18,
+     "dur": 2,
+     "midi": 46,
+     "text": "Deus"
+    },
+    {
+     "beat": 20,
+     "dur": 1,
+     "midi": 46,
+     "text": "de a-"
+    },
+    {
+     "beat": 21,
+     "dur": 3,
+     "midi": 46,
+     "text": "mor,"
+    },
+    {
+     "beat": 24,
+     "dur": 2,
+     "midi": 51,
+     "text": "Po-"
+    },
+    {
+     "beat": 26,
+     "dur": 1,
+     "midi": 51,
+     "text": "bre-"
+    },
+    {
+     "beat": 27,
+     "dur": 1.5,
+     "midi": 51,
+     "text": "zi-"
+    },
+    {
+     "beat": 28.5,
+     "dur": 0.5,
+     "midi": 51,
+     "text": "nho"
+    },
+    {
+     "beat": 29,
+     "dur": 1,
+     "midi": 51,
+     "text": "nas-"
+    },
+    {
+     "beat": 30,
+     "dur": 1.5,
+     "midi": 46,
+     "text": "ceu"
+    },
+    {
+     "beat": 31.5,
+     "dur": 0.5,
+     "midi": 46,
+     "text": "em"
+    },
+    {
+     "beat": 32,
+     "dur": 1,
+     "midi": 46,
+     "text": "Be-"
+    },
+    {
+     "beat": 33,
+     "dur": 3,
+     "midi": 46,
+     "text": "lém."
+    },
+    {
+     "beat": 36,
+     "dur": 2,
+     "midi": 51,
+     "text": "Eis"
+    },
+    {
+     "beat": 38,
+     "dur": 1,
+     "midi": 51,
+     "text": "na"
+    },
+    {
+     "beat": 39,
+     "dur": 1.5,
+     "midi": 51,
+     "text": "la-"
+    },
+    {
+     "beat": 40.5,
+     "dur": 0.5,
+     "midi": 51,
+     "text": "pa"
+    },
+    {
+     "beat": 41,
+     "dur": 1,
+     "midi": 51,
+     "text": "Je-"
+    },
+    {
+     "beat": 42,
+     "dur": 1.5,
+     "midi": 46,
+     "text": "sus,"
+    },
+    {
+     "beat": 43.5,
+     "dur": 0.5,
+     "midi": 46,
+     "text": "nos-"
+    },
+    {
+     "beat": 44,
+     "dur": 1,
+     "midi": 46,
+     "text": "so"
+    },
+    {
+     "beat": 45,
+     "dur": 3,
+     "midi": 46,
+     "text": "bem."
+    },
+    {
+     "beat": 48,
+     "dur": 2,
+     "midi": 53,
+     "text": "Dor-"
+    },
+    {
+     "beat": 50,
+     "dur": 1,
+     "midi": 53,
+     "text": "me em"
+    },
+    {
+     "beat": 51,
+     "dur": 1.5,
+     "midi": 53,
+     "text": "paz,"
+    },
+    {
+     "beat": 52.5,
+     "dur": 0.5,
+     "midi": 53,
+     "text": "ó"
+    },
+    {
+     "beat": 53,
+     "dur": 1,
+     "midi": 53,
+     "text": "Je-"
+    },
+    {
+     "beat": 54,
+     "dur": 3,
+     "midi": 46,
+     "text": "sus!"
+    },
+    {
+     "beat": 57,
+     "dur": 3,
+     "midi": 46,
+     "text": "~"
+    },
+    {
+     "beat": 60,
+     "dur": 1.5,
+     "midi": 46,
+     "text": "Dor-"
+    },
+    {
+     "beat": 61.5,
+     "dur": 0.5,
+     "midi": 46,
+     "text": "me em"
+    },
+    {
+     "beat": 62,
+     "dur": 1,
+     "midi": 46,
+     "text": "paz,"
+    },
+    {
+     "beat": 63,
+     "dur": 1.5,
+     "midi": 53,
+     "text": "ó"
+    },
+    {
+     "beat": 64.5,
+     "dur": 0.5,
+     "midi": 53,
+     "text": "~"
+    },
+    {
+     "beat": 65,
+     "dur": 1,
+     "midi": 41,
+     "text": "Je-"
+    },
+    {
+     "beat": 66,
+     "dur": 6,
+     "midi": 46,
+     "text": "sus!"
+    }
+   ]
+  }
+ ]
+}

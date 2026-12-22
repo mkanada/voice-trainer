@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Treino de Vozes</title>
+<meta name="theme-color" content="#211a2e">
+<meta name="description" content="Treine a sua voz do coral ou quarteto">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home" class="screen" hidden>
+  <header>
+    <h1 id="song-title"></h1>
+    <p id="song-credit" class="soft"></p>
+  </header>
+  <h2>Qual é a sua voz?</h2>
+  <div id="voices" class="choices"></div>
+  <h2>Como está o conjunto?</h2>
+  <div class="choices"><button id="open-ensemble"><span>Ouvir o conjunto<small id="ensemble-count"></small></span></button></div>
+  <h2>Ainda tem dificuldade?</h2>
+  <div class="choices"><button id="learn"><span>Aprender a afinar<small>Exercícios para subir e descer a voz</small></span></button></div>
+</main>
+
+<main id="practice" class="screen" hidden>
+  <header class="bar">
+    <button id="back" class="icon" aria-label="Voltar">‹</button>
+    <div><strong id="p-title"></strong><span id="p-voice" class="soft"></span></div>
+    <button id="open-settings" class="text">Ajustes</button>
+  </header>
+  <div id="stage" class="stage">
+    <canvas id="roll" aria-label="Notas da música e a sua voz"></canvas>
+    <pre id="diag" hidden></pre>
+  </div>
+  <div id="feedback" class="feedback" role="status" data-state="idle"><b></b><span></span></div>
+  <div id="controls">
+    <label class="field">Trecho <select id="phrase"></select></label>
+    <label class="check"><input id="with-others" type="checkbox"> Tocar as outras vozes junto</label>
+    <div class="row" id="start-row">
+      <button id="listen">Ouvir minha voz</button>
+      <button id="sing" class="primary">Cantar</button>
+    </div>
+    <button id="stop" hidden>Parar</button>
+  </div>
+</main>
+
+<main id="ensemble" class="screen" hidden>
+  <header class="bar"><button id="e-back" class="icon" aria-label="Voltar">‹</button><div><strong>Ouvir o conjunto</strong><span id="e-song" class="soft"></span></div></header>
+  <p id="e-tip" class="soft"></p>
+  <ul id="e-list"></ul>
+  <div id="e-player">
+    <input id="e-seek" type="range" min="0" step="0.1" value="0" aria-label="Posição na música">
+    <p id="e-time" class="soft"></p>
+    <button id="e-play" class="primary">Ouvir</button>
+  </div>
+</main>
+
+<main id="lessons" class="screen" hidden>
+  <header class="bar"><button id="l-back" class="icon" aria-label="Voltar">‹</button><div><strong>Aprender a afinar</strong></div></header>
+  <p class="soft">O app toca e depois escuta você. Não precisa de fone, só de um lugar silencioso.</p>
+  <div id="lesson-list" class="choices"></div>
+</main>
+
+<main id="lesson" class="screen" hidden>
+  <header class="bar">
+    <button id="t-back" class="icon" aria-label="Voltar às lições">‹</button>
+    <div><strong id="t-title"></strong><span id="t-count" class="soft"></span></div>
+  </header>
+  <div class="stage"><canvas id="ball" aria-label="A bolinha mostra a altura da sua voz; a faixa é o alvo"></canvas></div>
+  <div id="t-feedback" class="feedback" role="status" data-state="idle"><b></b><span></span></div>
+  <div id="t-controls" class="row"><button id="t-hear">Me mostre</button><button id="t-skip">Pular</button></div>
+  <div id="t-done" class="row" hidden><button id="t-again">Repetir</button><button id="t-next" class="primary"></button></div>
+</main>
+
+<dialog id="settings">
+  <h2>Ajustes</h2>
+  <label>Velocidade <select id="speed"><option value="0.6">Bem devagar</option><option value="0.8">Devagar</option><option value="1">Normal</option></select></label>
+  <label>Exigência <select id="level"><option value="leve">Leve</option><option value="normal">Normal</option><option value="rigoroso">Rigorosa</option></select></label>
+  <label>Volume da minha voz <input id="vol-me" type="range" min="0" max="1" step="0.05"></label>
+  <label>Volume das outras vozes <input id="vol-others" type="range" min="0" max="1" step="0.05"></label>
+  <label class="check"><input id="any-octave" type="checkbox"> Aceitar a nota cantada em outra oitava</label>
+  <details>
+    <summary>Teste do aparelho</summary>
+    <label class="check"><input id="show-diag" type="checkbox"> Mostrar medições durante o treino</label>
+    <label>Compensar atraso: <output id="delay-out"></output><input id="delay" type="range" min="-100" max="500" step="10"></label>
+    <p id="delay-tip" class="soft"></p>
+    <p id="formats" class="soft"></p>
+    <button id="use-delay" type="button" hidden></button>
+  </details>
+  <button class="primary" data-close>Pronto</button>
+</dialog>
+
+<dialog id="phones">
+  <h2>Coloque o fone de ouvido</h2>
+  <p>Sem o fone, o celular ouve a própria música e não consegue avaliar a sua voz. O fone com fio funciona melhor.</p>
+  <button class="primary" id="phones-ok">Estou com o fone</button>
+  <button data-close>Agora não</button>
+</dialog>
+
+<dialog id="result">
+  <p id="r-score"></p>
+  <p id="r-note" class="soft"></p>
+  <h2 id="r-title"></h2>
+  <div id="r-rec" hidden>
+    <div class="row"><button id="r-hear">Ouvir como ficou</button><button id="r-save">Guardar no conjunto</button></div>
+    <p id="r-rec-note" class="soft"></p>
+  </div>
+  <ol id="r-phrases"></ol>
+  <button class="primary" id="again">Cantar de novo</button>
+  <button data-close>Fechar</button>
+</dialog>
+
+<dialog id="problem">
+  <h2>Não deu para começar</h2>
+  <p id="problem-text"></p>
+  <button class="primary" data-close>Entendi</button>
+</dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
