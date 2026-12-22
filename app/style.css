@@ -38,6 +38,9 @@ button:active { background: var(--line); }
 
 #practice, #lesson, #lessons { gap: 12px; }
 #lessons { overflow-y: auto; }
+.choices h2 { margin-top: 16px; }
+.choices h2:first-child { margin-top: 0; }
+#lessons > * { flex: none; }
 #lessons .soft { margin-bottom: 8px; }
 .bar { display: flex; align-items: center; gap: 8px; }
 .bar div { flex: 1; min-width: 0; line-height: 1.2; }

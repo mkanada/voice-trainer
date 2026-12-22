@@ -1,6 +1,6 @@
 // Telas "Aprender a afinar": lista de lições e a lição com a bolinha que segue a voz.
 import { Session } from './audio.js';
-import { LESSONS, NoteFinder, TargetHold } from './lesson.js';
+import { GROUPS, LESSONS, NoteFinder, TargetHold } from './lesson.js';
 
 const $ = (id) => document.getElementById(id);
 const HELP_AFTER = 9; // segundos tentando antes de o app mostrar o caminho sozinho
@@ -18,17 +18,23 @@ export function createTrainer({ prefs, save, explain, feedback, goHome }) {
     $('home').hidden = true;
     $('lessons').hidden = false;
     const next = LESSONS.find((l) => !prefs.lessons.includes(l.id));
-    $('lesson-list').replaceChildren(...LESSONS.map((l, i) => {
+    const button = (l) => {
       const b = document.createElement('button');
       b.dataset.lesson = l.id;
       b.classList.toggle('last', l === next);
       const text = document.createElement('span');
-      text.append(`${i + 1}. ${l.title}`, Object.assign(document.createElement('small'), { textContent: l.about }));
+      text.append(`${LESSONS.indexOf(l) + 1}. ${l.title}`, Object.assign(document.createElement('small'), { textContent: l.about }));
       b.append(text);
       if (prefs.lessons.includes(l.id)) b.append(Object.assign(document.createElement('span'), { className: 's-ok', textContent: '✓ Feita' }));
       b.onclick = () => start(l);
       return b;
-    }));
+    };
+    $('lesson-list').replaceChildren(...GROUPS.flatMap((group) => [
+      Object.assign(document.createElement('h2'), { textContent: group.title }), ...group.lessons.map(button),
+    ]));
+    // A lista é comprida: já abre na próxima lição a fazer.
+    if (next && next !== LESSONS[0]) $('lesson-list').querySelector('.last').scrollIntoView({ block: 'center' });
+    else $('lessons').scrollTop = 0;
   }
 
   // ---------- lição ----------
@@ -69,11 +75,11 @@ export function createTrainer({ prefs, save, explain, feedback, goHome }) {
   const now = (r) => r.session.ctx.currentTime;
 
   /** Toca um caminho de notas [[midi, segundos, desliza?]] e só volta a escutar depois que o som acabar. */
-  function playPath(r, path) {
+  function playPath(r, path, wait = 0) {
     const start = now(r) + 0.15;
     const end = r.session.path(path, start);
     r.play = { path, start: start + r.session.outputDelay, end: end + r.session.outputDelay };
-    r.listenFrom = r.play.end + 0.3;
+    r.listenFrom = r.play.end + 0.3 + wait;
     r.trail = [];
   }
   function nextStep(r) {
@@ -94,7 +100,7 @@ export function createTrainer({ prefs, save, explain, feedback, goHome }) {
       return;
     }
     aim(r);
-    if (step.play) playPath(r, step.targets.map((t) => [prefs.base + t, step.targets.length > 1 ? 0.6 : 1.3]));
+    if (step.play) playPath(r, step.targets.map((t) => [prefs.base + t, step.targets.length > 1 ? 0.6 : 1.3]), step.wait);
     else r.listenFrom = now(r) + 0.1;
   }
   function aim(r) {
@@ -180,6 +186,7 @@ export function createTrainer({ prefs, save, explain, feedback, goHome }) {
     if (run !== r) return;
     const h = r.hold;
     if (r.phase === 'won') say('ok', 'Isso!', r.step.find ? 'Achei a sua nota' : '');
+    else if (r.play && r.listenFrom - r.play.end > 1 && now(r) > r.play.end) say('count', 'Guarde a nota…', 'Ainda não cante');
     else if (r.play) say('count', 'Escute…', r.help || '');
     else if (r.step.find) say('count', 'Cante “aaa”', r.found?.midi ? 'Isso, segure sem mudar…' : 'Sem força, na altura em que você fala');
     else if (h.state === 'ok') say('ok', 'Isso! Segure…');
@@ -215,17 +222,21 @@ export function createTrainer({ prefs, save, explain, feedback, goHome }) {
         g.rect(0, y(prefs.base + t) - bh / 2, width, bh);
         g.fill();
       };
-      for (const t of new Set(r.step.targets)) if (t !== current) bar(t, '#2f2640', w);
       const won = r.phase === 'won';
-      bar(current, won ? '#7be0a0' : '#6b5c86', w);
-      if (!won) bar(current, '#4fae78', w * r.hold.progress);
+      const hidden = r.step.hidden && !won;
+      if (!hidden) {
+        for (const t of new Set(r.step.targets)) if (t !== current) bar(t, '#2f2640', w);
+        bar(current, won ? '#7be0a0' : '#6b5c86', w);
+      }
+      // Escondida, a faixa só aparece enquanto a pessoa está acertando.
+      if (!won && (!hidden || r.hold.state === 'ok')) bar(current, '#4fae78', w * r.hold.progress);
       if (r.step.targets.length > 1) {
         // Marca a ordem dos degraus: cheios já feitos, vazios por fazer.
         const gap = Math.min(28, (w - 32) / r.step.targets.length);
         r.step.targets.forEach((t, i) => {
           g.fillStyle = i < r.part || won ? '#7be0a0' : i === r.part ? '#f6efe3' : '#4b3f61';
           g.beginPath();
-          g.arc(24 + i * gap, height - 24 - (t - Math.min(...r.step.targets)) * 5, 7, 0, 7);
+          g.arc(24 + i * gap, height - 24 - (hidden ? 0 : t - Math.min(...r.step.targets)) * 5, 7, 0, 7);
           g.fill();
         });
       }
@@ -255,7 +266,7 @@ export function createTrainer({ prefs, save, explain, feedback, goHome }) {
       g.fill();
       g.stroke();
     }
-    const m = ghost(r);
+    const m = r.step.hidden && !r.help ? null : ghost(r); // a bolinha do app entregaria a nota escondida
     if (m !== null) {
       g.strokeStyle = '#f6efe3';
       g.lineWidth = 4;

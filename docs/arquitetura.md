@@ -31,10 +31,17 @@ Algoritmo YIN, de 65 a 1100 Hz, cerca de 47 medidas por segundo. Os testes exige
 O instante de cada amostra vem do relógio de áudio. Descontam-se o atraso informado pelo aparelho e o ajuste manual. Depois do treino, `estimateDelay` procura o deslocamento que melhor encaixa a voz na música; nas gravações, isso vira o ajuste inicial de "Acertar o tempo". Um atraso constante do próprio cantor é indistinguível do atraso do aparelho e também é corrigido.
 
 ## Lições
-1. **Ache a sua nota:** descobre a altura confortável, base das outras.
-2. **Suba e desça:** leva a bolinha até a faixa, como uma sirene.
-3. **Imite a nota:** ouve e canta igual.
-4. **Escadinha:** degraus em sequência.
+São 21, em cinco grupos. A primeira descobre a altura confortável da pessoa, base de todas as outras.
+
+| Grupo | O que treina |
+|---|---|
+| **Primeiros passos** | achar a nota, subir e descer como sirene, imitar, escadinha |
+| **Segurar a nota** | notas compridas e faixa cada vez mais estreita |
+| **Degraus** | mudanças pequenas, escadas para cima e para baixo, escada menor, zigue-zague |
+| **Saltos** | distâncias curtas e grandes, volta à nota inicial, acordes |
+| **Só de ouvido** | nota e melodia sem ver a faixa, nota guardada na memória, melodias sorteadas |
+
+Para criar outra, acrescente em `GROUPS` (`js/lesson.js`), onde as opções estão descritas. Os alvos vão de -5 a 7 semitons da nota da pessoa, com saltos de até 8.
 
 Depois de uns 9 segundos tentando, o app toca um som que sai da nota da pessoa e desliza até o alvo.
 

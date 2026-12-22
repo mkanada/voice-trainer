@@ -29,6 +29,30 @@ test('uma escapada não zera o que já foi feito', () => {
   feed(h, () => 57, .3, .8);
   assert.ok(h.progress > before * .6 && h.progress < before + .15);
 });
-test('toda lição tem passos possíveis de cantar', () => {
-  for (const l of LESSONS) for (const s of l.steps()) assert.ok(s.find || s.targets.every((t) => t >= -3 && t <= 5));
+test('toda lição pode ser cantada: alcance, saltos e tolerância', () => {
+  assert.equal(new Set(LESSONS.map((l) => l.id)).size, LESSONS.length, 'id repetido');
+  // As melodias são sorteadas: confere várias.
+  for (let round = 0; round < 200; round++) for (const l of LESSONS) {
+    let before = 0;
+    for (const s of l.steps()) {
+      if (s.find) continue;
+      s.targets.forEach((t, i) => {
+        assert.ok(t >= -5 && t <= 7, `${l.id}: ${t} fora do alcance`);
+        assert.ok(Math.abs(t - before) <= 8, `${l.id}: salto de ${before} para ${t} viraria oitava`);
+        if (i) {
+          assert.notEqual(t, before, `${l.id}: nota repetida passaria sozinha`);
+          // Contando a folga extra de quem já está na faixa, ficar na nota anterior não pode valer.
+          assert.ok(Math.abs(t - before) > s.tol + 0.1, `${l.id}: degrau menor que a folga`);
+        }
+        before = t;
+      });
+      assert.ok(s.hold > 0 && s.tol >= 0.3 && s.say, l.id);
+      assert.ok(!s.hidden || s.play, `${l.id}: nota escondida precisa ser ouvida`);
+    }
+  }
+});
+test('quem canta certo termina todas as lições, na sua oitava ou na de baixo', () => {
+  for (const l of LESSONS) for (const s of l.steps()) for (const oct of [0, -12]) {
+    for (const t of s.targets ?? []) assert.ok(feed(new TargetHold(55 + t, s), () => 55.1 + t + oct, s.hold + 1).done, `${l.id} ${t}`);
+  }
 });

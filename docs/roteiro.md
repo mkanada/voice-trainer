@@ -2,7 +2,7 @@
 
 ## Pronto
 - [x] Treino com barras, voz ao vivo e resultado por frase
-- [x] Aprender a afinar: quatro lições
+- [x] Aprender a afinar: 21 lições em cinco grupos
 - [x] Metrônomo percussivo na contagem
 - [x] Gravação e conjunto no próprio aparelho
 - [x] Publicação e uso sem internet
