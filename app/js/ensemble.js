@@ -6,9 +6,9 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export function createEnsemble({ song, goHome, sing, explain }) {
-  const total = song.phrases.at(-1).to;
-  const sec = 60 / song.bpm;
+export function createEnsemble({ getSong, goHome, sing, explain }) {
+  let song = getSong();
+  let total = 0, sec = 0; // tamanho em tempos; segundos por tempo
   let tracks = [];
   let run = null;
   let position = 0; // em segundos de música
@@ -18,6 +18,9 @@ export function createEnsemble({ song, goHome, sing, explain }) {
     $('practice').hidden = true;
     $('ensemble').hidden = false;
     position = 0;
+    song = getSong();
+    total = song.phrases.at(-1).to;
+    sec = 60 / song.bpm;
     await load();
   }
   async function load() {

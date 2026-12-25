@@ -13,7 +13,9 @@ App estático em `app/`, em JavaScript puro, sem etapa de compilação e sem dep
 | `js/lesson.js` ● | regras das lições |
 | `js/trainer.js` | telas das lições |
 | `js/recording.js` ● | gravação alinhada ao relógio de áudio |
-| `js/store.js` | gravações no aparelho (IndexedDB) |
+| `js/store.js` | gravações e músicas importadas, no aparelho (IndexedDB) |
+| `js/musicxml.js` ● | lê MusicXML e monta a música |
+| `js/songs.js` | telas "Músicas" e "Conferir a música" |
 | `js/ensemble.js` | tela "Ouvir o conjunto" |
 | `sw.js` | funcionamento sem internet: rede primeiro, cópia guardada como reserva |
 
@@ -46,7 +48,7 @@ Para criar outra, acrescente em `GROUPS` (`js/lesson.js`), onde as opções est�
 Depois de uns 9 segundos tentando, o app toca um som que sai da nota da pessoa e desliza até o alvo.
 
 ## Formato da música
-`app/songs/*.json`, gerado por script em `tools/`:
+`app/songs/*.json`, gerado por script em `tools/`, ou criado pela importação e guardado no aparelho:
 
 ```json
 {
@@ -58,6 +60,19 @@ Depois de uns 9 segundos tentando, o app toca um som que sai da nota da pessoa e
 }
 ```
 `beat` e `dur` são em tempos. No texto, `-` no fim indica que a palavra continua, e `~` que a sílaba anterior segue em outra nota.
+
+## Importação de MusicXML
+Aceita `.musicxml`, `.xml` e `.mxl`. O arquivo do MuseScore (`.mscz`) tem de ser exportado antes.
+
+- **Repetições** são desenroladas: casas, D.C., D.S., Fine e Coda. Cada passagem canta a sua estrofe.
+- **Vozes:** uma pauta com duas vozes, em acordes ou separadas, vira duas. Nota única, sem pausa escrita na outra voz, é uníssono.
+- **Letra:** a voz sem letra usa a que soa ao mesmo tempo.
+- **Introdução** sem letra e instrumentos ficam de fora. Tenor ou baixo escrito uma oitava acima é abaixado, com aviso.
+- **Trechos** de cerca de 12 tempos, cortados de preferência na pontuação e nas pausas.
+
+Limites: uma só velocidade por música; "D.C." escrito só como texto não é seguido (o app avisa); com três vozes na mesma pauta, o regente precisa conferir os nomes.
+
+Conferido em 22/12/2026 com 600 hinos que não podem ser distribuídos: todos foram lidos. Em 19 deles, comparados com o MIDI do MuseScore, a ordem das repetições foi a mesma e só 2 de cerca de 12 mil notas diferiram.
 
 ## Limites conhecidos
 - **Fone** é necessário para treinar a música e gravar; com fio funciona melhor. Com Bluetooth, o celular pode cair para o "modo chamada".

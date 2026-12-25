@@ -2,19 +2,24 @@ import { Session } from './audio.js';
 import { Roll } from './roll.js';
 import { createEnsemble } from './ensemble.js';
 import { Take, autoGain, songStart } from './recording.js';
-import { listTakes, saveTake } from './store.js';
+import { createSongs } from './songs.js';
+import { listSongs, listTakes, saveTake } from './store.js';
 import { createTrainer } from './trainer.js';
 import { TOLERANCE, pitchDiff, median, verdict, scoreNotes, percentOk, mainProblem, estimateDelay } from './scoring.js';
 
 const $ = (id) => document.getElementById(id);
 const COUNT = 3;
 
-const defaults = { voice: null, speed: 1, level: 'normal', volMe: 0.7, volOthers: 0.4, withOthers: false, anyOctave: true, diag: false, delay: 0, phonesOk: false, base: null, lessons: [] };
+const defaults = { song: null, voice: null, speed: 1, level: 'normal', volMe: 0.7, volOthers: 0.4, withOthers: false, anyOctave: true, diag: false, delay: 0, phonesOk: false, base: null, lessons: [] };
 let prefs = { ...defaults };
 try { prefs = { ...defaults, ...JSON.parse(localStorage.getItem('prefs')) }; } catch { /* primeira vez ou sem armazenamento */ }
 const save = () => { try { localStorage.setItem('prefs', JSON.stringify(prefs)); } catch { /* segue sem guardar */ } };
 
-const song = await (await fetch('songs/noite-feliz.json')).json();
+const builtIn = [await (await fetch('songs/noite-feliz.json')).json()];
+let song = builtIn[0];
+if (prefs.song && prefs.song !== song.id) {
+  try { song = (await listSongs()).find((s) => s.id === prefs.song) ?? song; } catch (e) { console.warn(e); }
+}
 const roll = new Roll($('roll'));
 let voice = null;
 let run = null;        // treino em andamento
@@ -45,7 +50,9 @@ function showPractice(id) {
   save();
   last = null;
   $('p-voice').textContent = voice.name;
-  $('phrase').replaceChildren(new Option('Música inteira', 'all'), ...song.phrases.map((p, i) => new Option(phraseText(p, voice.notes), i)));
+  // Trechos em que esta voz não canta ficam fora da lista.
+  $('phrase').replaceChildren(new Option('Música inteira', 'all'), ...song.phrases.flatMap((p, i) => (
+    voice.notes.some((n) => n.beat >= p.from && n.beat < p.to) ? [new Option(phraseText(p, voice.notes) || `Trecho ${i + 1}`, i)] : [])));
   $('home').hidden = true;
   $('practice').hidden = false;
   idle();
@@ -119,6 +126,8 @@ function explain(e) {
 
 const beatAt = (r, time) => r.from + ((time - r.t0) * r.bpm) / 60;
 const noteAt = (b) => voice.notes.find((n) => b >= n.beat && b < n.beat + n.dur);
+/** Pausa que vale avisar: a última nota já acabou há um tempo e a próxima ainda demora. */
+const resting = (b) => !voice.notes.some((n) => b >= n.beat - 1 && b < n.beat + n.dur + 0.5);
 
 /** Chega uma medida do microfone (~47 por segundo). */
 function hear(r, p) {
@@ -130,7 +139,7 @@ function hear(r, p) {
   r.delay = delay;
   r.frames.push({ beat, midi: p.midi });
   const note = noteAt(beat);
-  if (!note) return;
+  if (!note) { r.note = r.live = null; return; }
   if (r.note !== note) { r.note = note; r.recent = []; r.noteSince = p.time; }
   r.recent.push(p.midi);
   if (r.recent.length > 7) r.recent.shift();
@@ -160,7 +169,8 @@ function tick(r) {
   else if (r.mode === 'listen') tell('idle', '', 'Acompanhe as barras: mais alta, mais agudo');
   else {
     const far = Math.abs(r.diff) > 2 ? 'bastante' : 'um pouco';
-    if (r.live === 'ok') tell('ok', 'Isso!');
+    if (resting(beat)) tell('count', '', 'Pausa: espere a sua vez');
+    else if (r.live === 'ok') tell('ok', 'Isso!');
     else if (r.live === 'baixo') tell('baixo', 'Suba ↑', far);
     else if (r.live === 'alto') tell('alto', 'Desça ↓', far);
     else if (r.live === 'mudo') tell('mudo', 'Cante!', 'Não estou ouvindo a sua voz');
@@ -230,7 +240,7 @@ function finish(r) {
     if (problem !== 'ok') {
       const b = document.createElement('button');
       b.textContent = 'Treinar';
-      b.setAttribute('aria-label', `Treinar o trecho ${phraseText(p, voice.notes)}`);
+      b.setAttribute('aria-label', `Treinar o trecho ${phraseText(p, voice.notes) || i + 1}`);
       b.onclick = () => { $('phrase').value = i; $('result').close(); drawIdle(); start('sing'); };
       li.append(b);
     }
@@ -338,15 +348,26 @@ $('use-delay').onclick = () => { prefs.delay = suggested; save(); fillSettings()
 
 // ---------- botões ----------
 $('with-others').checked = prefs.withOthers;
-$('song-title').textContent = $('p-title').textContent = song.title;
-$('song-credit').textContent = song.credit;
-$('voices').replaceChildren(...song.voices.map((v) => {
-  const b = document.createElement('button');
-  b.dataset.id = v.id;
-  b.append(v.name, Object.assign(document.createElement('small'), { textContent: v.hint }));
-  b.onclick = () => showPractice(v.id);
-  return b;
-}));
+function paintSong() {
+  $('song-title').textContent = $('p-title').textContent = $('e-song').textContent = song.title;
+  $('song-credit').textContent = song.credit;
+  $('voices').replaceChildren(...song.voices.map((v) => {
+    const b = document.createElement('button');
+    b.dataset.id = v.id;
+    b.append(v.name, Object.assign(document.createElement('small'), { textContent: v.hint }));
+    b.onclick = () => showPractice(v.id);
+    return b;
+  }));
+}
+/** Troca a música do app. Com `quiet`, não muda de tela. */
+function chooseSong(next, quiet) {
+  song = next;
+  voice = last = suggested = null;
+  prefs.song = song.id;
+  save();
+  paintSong();
+  if (!quiet) showHome();
+}
 const singNow = () => (prefs.phonesOk ? start('sing') : $('phones').showModal());
 $('back').onclick = showHome;
 $('listen').onclick = () => start('listen');
@@ -357,16 +378,18 @@ $('phones-ok').onclick = () => { prefs.phonesOk = true; save(); $('phones').clos
 $('phrase').onchange = drawIdle;
 $('open-settings').onclick = () => { stop(); showFormats(); fillSettings(); $('settings').showModal(); };
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
-document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); endPreview(); ensemble.stop(); trainer.interrupt(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); endPreview(); ensemble.stop(); songs.stop(); trainer.interrupt(); } });
 const ensemble = createEnsemble({
-  song, explain, goHome: showHome,
+  getSong: () => song, explain, goHome: showHome,
   sing(id) { showPractice(id); $('phrase').value = 'all'; prefs.speed = 1; save(); drawIdle(); singNow(); },
 });
 $('open-ensemble').onclick = () => ensemble.show();
-$('e-song').textContent = song.title;
+const songs = createSongs({ builtIn, current: () => song, choose: chooseSong, goHome: showHome, explain, phraseText });
+$('open-songs').onclick = songs.show;
 const trainer = createTrainer({ prefs, save, explain, feedback, goHome: showHome });
 $('learn').onclick = trainer.showList;
 
+paintSong();
 showHome();
 window.__treino = { trainer, ensemble, get run() { return run; }, get last() { return last; }, noteAt, beatAt }; // usado pelo teste automático
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);

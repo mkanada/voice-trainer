@@ -108,3 +108,19 @@ details[open] { display: grid; gap: 12px; }
 #r-rec { display: grid; gap: 8px; }
 #r-rec[hidden] { display: none; }
 #r-rec-note:empty, #formats:empty { display: none; }
+
+#songs, #import { gap: 16px; overflow-y: auto; }
+#songs > *, #import > * { flex: none; }
+.song { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+.song .text { max-width: 130px; font-size: 1rem; }
+#song-error, #i-problem { color: var(--baixo); }
+#song-error:empty, #i-problem:empty, #i-rights:empty, #i-warnings:empty { display: none; }
+#import > label { display: grid; gap: 6px; }
+input[type=text], input[type=number] { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-height: 52px; padding: 10px 16px; width: 100%; min-width: 0; }
+#i-warnings { margin: 0; padding: 12px 16px 12px 32px; background: var(--panel); border-radius: 12px; }
+#i-warnings li + li { margin-top: 8px; }
+#i-voices { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+#i-voices li { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 12px; }
+#i-phrases { margin: 0; padding-left: 32px; }
+button:disabled { opacity: .5; cursor: default; }
+#home header button { margin-top: 16px; }

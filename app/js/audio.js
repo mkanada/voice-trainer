@@ -134,7 +134,7 @@ export class Session {
     for (let i = 0; i < countBeats; i++) this.click(limiter, t0 - (countBeats - i) * sec, i === 0);
     if (cue) {
       const first = song.voices.find((v) => v.id === voiceId).notes.find((n) => n.beat >= from);
-      note(limiter, first.midi, t0 - countBeats * sec + 0.08, sec * 1.7, 0.13);
+      if (first) note(limiter, first.midi, t0 - countBeats * sec + 0.08, sec * 1.7, 0.13);
     }
     return t0;
   }

@@ -18,6 +18,7 @@ Registradas em 21/12/2026, na conversa que deu origem ao projeto.
 | Oitava diferente é aceita (ajustável) | Permite cantar a linha de outra voz; tolera engano de oitava na medição |
 | Gravações de teste **sem compressão** | Nenhum formato interfere no teste de sincronia |
 | **Cloudflare R2** para a central, ativado sem esperar o teste individual | 10 GB grátis e sem cobrança por download |
+| **Todos do grupo ouvem a gravação individual**; abaixo de 80% de acerto, o cantor escolhe se envia ou não (22/12/2026) | Decisão do Maurício |
 
 ## Alternativas de armazenamento avaliadas
 Estimativa: cerca de 3 MB por pessoa em uma música de 4 minutos, a 96 kbps. Valores consultados em 21/12/2026.
@@ -41,6 +42,5 @@ Fontes: [R2](https://developers.cloudflare.com/r2/pricing/), [KV](https://develo
 Proposta: Opus, com MP3 de reserva. Falta confirmar em aparelhos reais (Ajustes → Teste do aparelho mostra o que cada um suporta).
 
 ## Em aberto
-- **Quem ouve a gravação individual?** Sugestão: só o regente ouve cada um, e os demais ouvem o conjunto, porque quem está inseguro grava com menos vergonha. **Aguarda decisão.**
 - Como o grupo recebe as músicas hoje (papel, PDF, áudio).
 - Se o app deve avaliar também entrada e duração das notas.

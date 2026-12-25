@@ -8,8 +8,8 @@ Permite que cada integrante mande a sua voz e ouça o conjunto com a voz dos out
 
 ## Uso previsto
 1. O regente cria o grupo e manda um **link de convite**. O cantor informa nome e voz, sem senha.
-2. Ele canta, ouve a própria gravação e decide enviar ou gravar de novo.
-3. Em "Ouvir o conjunto", cada pessoa tem o seu volume e pode ficar sem som. O som do app completa as vozes que faltam.
+2. Ele canta e ouve a própria gravação. Se o acerto ficar abaixo de 80%, escolhe se envia ou não.
+3. Todos do grupo podem ouvir a gravação de cada um. Em "Ouvir o conjunto", cada pessoa tem o seu volume e pode ficar sem som. O som do app completa as vozes que faltam.
 
 ## Construção prevista
 - **R2** privado para os áudios e **D1** (banco de dados) para grupos, integrantes e registro das gravações.

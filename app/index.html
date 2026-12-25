@@ -16,6 +16,7 @@
   <header>
     <h1 id="song-title"></h1>
     <p id="song-credit" class="soft"></p>
+    <button id="open-songs">Trocar de música</button>
   </header>
   <h2>Qual é a sua voz?</h2>
   <div id="voices" class="choices"></div>
@@ -23,6 +24,32 @@
   <div class="choices"><button id="open-ensemble"><span>Ouvir o conjunto<small id="ensemble-count"></small></span></button></div>
   <h2>Ainda tem dificuldade?</h2>
   <div class="choices"><button id="learn"><span>Aprender a afinar<small>Exercícios para subir e descer a voz</small></span></button></div>
+</main>
+
+<main id="songs" class="screen" hidden>
+  <header class="bar"><button id="s-back" class="icon" aria-label="Voltar">‹</button><div><strong>Músicas</strong></div></header>
+  <div id="song-list" class="choices"></div>
+  <h2>Para o regente</h2>
+  <div class="choices"><button id="song-add"><span>Adicionar uma música<small>Arquivo MusicXML, exportado do MuseScore ou de outro programa</small></span></button></div>
+  <p id="song-error" role="alert"></p>
+  <p class="soft">A música fica só neste aparelho.</p>
+  <input id="song-file" type="file" hidden>
+</main>
+
+<main id="import" class="screen" hidden>
+  <header class="bar"><button id="i-back" class="icon" aria-label="Voltar sem salvar">‹</button><div><strong>Conferir a música</strong></div></header>
+  <label>Nome <input id="i-title" type="text" autocomplete="off"></label>
+  <label>Autores <input id="i-credit" type="text" autocomplete="off"></label>
+  <p id="i-rights" class="soft"></p>
+  <label>Velocidade (batidas por minuto) <input id="i-bpm" type="number" min="30" max="240" inputmode="numeric"></label>
+  <ul id="i-warnings"></ul>
+  <h2>Vozes encontradas</h2>
+  <p class="soft">Ouça cada uma e confira o nome. Marque “Não usar” no que for acompanhamento.</p>
+  <ul id="i-voices"></ul>
+  <button id="i-hear">Ouvir todas juntas</button>
+  <details><summary>Trechos para treinar</summary><p id="i-size" class="soft"></p><ol id="i-phrases"></ol></details>
+  <p id="i-problem" role="alert"></p>
+  <button id="i-save" class="primary">Salvar música</button>
 </main>
 
 <main id="practice" class="screen" hidden>
