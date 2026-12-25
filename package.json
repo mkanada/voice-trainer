@@ -8,6 +8,7 @@
     "celular": "bash tools/celular.sh",
     "musica": "node tools/make-noite-feliz.mjs",
     "test": "node --test test/*.test.mjs",
-    "publicar": "npm test && npx --yes wrangler@4 deploy"
+    "versao": "node tools/versao.mjs",
+    "publicar": "npm test && npm run versao && npx --yes wrangler@4 deploy"
   }
 }

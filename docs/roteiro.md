@@ -5,7 +5,7 @@
 - [x] Aprender a afinar: 21 lições em cinco grupos
 - [x] Metrônomo percussivo na contagem
 - [x] Gravação e conjunto no próprio aparelho
-- [x] Publicação e uso sem internet
+- [x] Publicação, instalação no celular (PWA), atualização automática e uso sem internet
 - [x] Várias músicas no app e importação de MusicXML, só no aparelho
 
 ## Falta testar

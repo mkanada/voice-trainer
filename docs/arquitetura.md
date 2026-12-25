@@ -17,9 +17,14 @@ App estático em `app/`, em JavaScript puro, sem etapa de compilação e sem dep
 | `js/musicxml.js` ● | lê MusicXML e monta a música |
 | `js/songs.js` | telas "Músicas" e "Conferir a música" |
 | `js/ensemble.js` | tela "Ouvir o conjunto" |
-| `sw.js` | funcionamento sem internet: rede primeiro, cópia guardada como reserva |
+| `js/pwa.js` | botão de instalar e atualização automática |
+| `sw.js` | guarda cada versão inteira no aparelho, para abrir sem internet |
 
-Ao criar um arquivo novo em `app/`, inclua-o na lista do `sw.js` e aumente a versão do `CACHE`.
+## Instalação e atualização
+- `npm run publicar` carimba o `sw.js` (`tools/versao.mjs`) com a lista de arquivos e uma versão tirada do conteúdo. Não há número para mudar à mão; depois de publicar, inclua o `sw.js` no commit.
+- O app procura versão nova ao abrir, ao voltar para a frente, quando a internet volta e a cada 30 minutos.
+- A versão nova é baixada inteira e só entra na **tela inicial**, sem interromper treino nem perder gravação. Sem internet, vale a versão guardada.
+- Em `localhost` o `sw.js` não usa a cópia guardada. Para testar o uso sem internet, abra por `http://127.0.0.1:5199`.
 
 ## Detecção da nota
 Algoritmo YIN, de 65 a 1100 Hz, cerca de 47 medidas por segundo. Os testes exigem erro menor que 0,1 semitom do Mi grave (E2) ao Fá agudo (F5), inclusive com o som sem graves típico de microfone de celular. O navegador é instruído a desligar cancelamento de eco, redução de ruído e ganho automático.

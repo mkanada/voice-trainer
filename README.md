@@ -6,6 +6,7 @@ O app toca as vozes, ouve o microfone e diz se é para subir ou descer. Tudo rod
 - `npm start`: abre em http://localhost:5199 neste computador.
 - `npm run celular`: abre no Android ligado por USB (com a depuração USB ativada).
 - `npm run publicar`: testa e publica em https://treino-de-vozes.zywny-aprendizado.workers.dev (Cloudflare).
+- `npm run versao`: carimba o `sw.js` com a versão atual (o `publicar` já faz isso).
 - `npm test`: testa a detecção de tom, a avaliação e a música.
 - `npm run musica`: gera de novo `app/songs/noite-feliz.json`.
 

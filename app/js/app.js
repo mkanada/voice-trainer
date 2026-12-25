@@ -1,3 +1,4 @@
+import { applyUpdate, startUpdates } from './pwa.js';
 import { Session } from './audio.js';
 import { Roll } from './roll.js';
 import { createEnsemble } from './ensemble.js';
@@ -43,6 +44,7 @@ function showHome() {
   for (const b of $('voices').children) b.classList.toggle('last', b.dataset.id === prefs.voice);
   listTakes(song.id).then((t) => { $('ensemble-count').textContent = t.length ? `${t.length} de ${song.voices.length} vozes gravadas` : 'Grave cada voz e ouça todas juntas'; })
     .catch(() => { $('ensemble-count').textContent = 'Este navegador não deixou guardar gravações'; });
+  applyUpdate();
 }
 function showPractice(id) {
   voice = song.voices.find((v) => v.id === id);
@@ -392,4 +394,4 @@ $('learn').onclick = trainer.showList;
 paintSong();
 showHome();
 window.__treino = { trainer, ensemble, get run() { return run; }, get last() { return last; }, noteAt, beatAt }; // usado pelo teste automático
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);
+startUpdates();

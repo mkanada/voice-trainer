@@ -1,5 +1,6 @@
 {
   "name": "Treino de Vozes", "short_name": "Vozes", "lang": "pt-BR",
+  "id": "./", "description": "Treine a sua voz do coral ou quarteto",
   "start_url": "./", "scope": "./", "display": "standalone",
   "background_color": "#211a2e", "theme_color": "#211a2e",
   "icons": [

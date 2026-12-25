@@ -1,13 +1,23 @@
-// Rede primeiro (para sempre ver a versão nova durante o desenvolvimento); sem rede, usa a cópia guardada.
-const CACHE = 'treino-v4';
-const FILES = ['./', 'style.css', 'manifest.webmanifest', 'songs/noite-feliz.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
-  ...['app', 'audio', 'lesson', 'trainer', 'recording', 'store', 'ensemble', 'songs', 'musicxml', 'pitch', 'roll', 'scoring', 'worklet'].map((f) => `js/${f}.js`)];
-self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+// Cada versão do app fica guardada inteira, separada das outras: abre na hora e sem internet, sem misturar arquivos.
+// Quem procura e aplica a versão nova é o js/pwa.js. As linhas VERSION e FILES são escritas por tools/versao.mjs.
+const VERSION = 'bd39ff4fdc';
+const FILES = ["icons/icon-192.png","icons/icon-512.png","icons/icon.svg","./","js/app.js","js/audio.js","js/ensemble.js","js/lesson.js","js/musicxml.js","js/pitch.js","js/pwa.js","js/recording.js","js/roll.js","js/scoring.js","js/songs.js","js/store.js","js/trainer.js","js/worklet.js","manifest.webmanifest","songs/noite-feliz.json","style.css"];
+const CACHE = `treino-${VERSION}`;
+const DEV = location.hostname === 'localhost'; // no desenvolvimento, sempre o arquivo do disco
+
+self.addEventListener('install', (e) => e.waitUntil(
+  caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))),
+));
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('treino-') && k !== CACHE) await caches.delete(k);
+  await self.clients.claim();
+})()));
+self.addEventListener('message', (e) => { if (e.data === 'atualizar') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => {
-    if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy))); }
-    return r;
-  }).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || Response.error()));
+  if (DEV || e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const saved = await cache.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true });
+    return saved || fetch(e.request);
+  })());
 });
