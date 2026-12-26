@@ -19,3 +19,6 @@ O app toca as vozes, ouve o microfone e diz se é para subir ou descer. Tudo rod
 - [Roteiro](docs/roteiro.md): o que está pronto e o que falta
 
 A harmonia de "Noite Feliz" foi escrita só para teste.
+
+## Licença
+[MIT](LICENSE): pode usar, modificar e distribuir, mantendo o aviso de autoria.
