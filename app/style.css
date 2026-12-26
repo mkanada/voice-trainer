@@ -60,7 +60,8 @@ button:active { background: var(--line); }
 .feedback[data-state=count] b { color: var(--text); }
 #controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .field { display: flex; align-items: center; gap: 12px; }
-.field select { flex: 1; text-overflow: ellipsis; }
+.field select { flex: 1; min-width: 0; text-overflow: ellipsis; }
+.field input[type=range] { flex: 1; min-width: 0; }
 #start-row.no-phones #sing { grid-column: 1 / -1; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 

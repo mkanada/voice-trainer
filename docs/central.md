@@ -9,7 +9,7 @@ Cada integrante manda a sua voz e ouve o conjunto com a voz dos outros. Primeira
 4. Em "Ouvir o conjunto", cada gravação tem o seu volume. O som do app completa as vozes que faltam.
 5. **A música que o regente escolhe vai sozinha para o grupo**, também ao importar. Sem internet, vai quando ela voltar; a tela inicial dele mostra a situação. "Mandar para o grupo" serve para enviar sem escolher.
 6. O celular de cada integrante procura músicas novas ao abrir o app, ao voltar para ele e a cada minuto na tela inicial ou na lista de músicas. Elas aparecem em "Trocar de música"; a música que a pessoa está treinando não é trocada.
-7. O regente pode **mudar o tom** (até 3 tons acima ou abaixo) em "Trocar de música", ouvindo antes de confirmar. A versão nova vai para o grupo e substitui a antiga; as gravações feitas no tom antigo são apagadas, depois de um aviso. Nas músicas que vêm no app, a original continua na lista, com as suas gravações.
+7. O regente pode **mudar o tom** (até 6 tons, ou 12 meios tons, acima ou abaixo) em "Trocar de música", ouvindo antes de confirmar. A versão nova vai para o grupo e substitui a antiga; as gravações feitas no tom antigo são apagadas, depois de um aviso. Nas músicas que vêm no app, a original continua na lista, com as suas gravações.
 8. Música tirada do grupo só volta se o regente a escolher ou mandar de novo.
 
 ## Quem pode o quê

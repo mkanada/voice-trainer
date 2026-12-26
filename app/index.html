@@ -70,6 +70,7 @@
   <div id="feedback" class="feedback" role="status" data-state="idle"><b></b><span></span></div>
   <div id="controls">
     <label class="field">Trecho <select id="phrase"></select></label>
+    <label class="field">Volume <input class="master-volume" type="range" min="0.1" max="1" step="0.05"></label>
     <label class="check"><input id="with-others" type="checkbox"> Tocar as outras vozes junto</label>
     <label class="check"><input id="no-phones" type="checkbox"> Estou sem fone</label>
     <div class="row" id="start-row">
@@ -97,6 +98,7 @@
   <p id="e-tip" class="soft" role="status"></p>
   <ul id="e-list"></ul>
   <div id="e-player">
+    <label class="field">Volume <input class="master-volume" type="range" min="0.1" max="1" step="0.05"></label>
     <input id="e-seek" type="range" min="0" step="0.1" value="0" aria-label="Posição na música">
     <p id="e-time" class="soft"></p>
     <button id="e-play" class="primary">Ouvir</button>
@@ -116,12 +118,15 @@
   </header>
   <div class="stage"><canvas id="ball" aria-label="A bolinha mostra a altura da sua voz; a faixa é o alvo"></canvas></div>
   <div id="t-feedback" class="feedback" role="status" data-state="idle"><b></b><span></span></div>
+  <label class="field">Volume <input class="master-volume" type="range" min="0.1" max="1" step="0.05"></label>
   <div id="t-controls" class="row"><button id="t-hear">Me mostre</button><button id="t-skip">Pular</button></div>
   <div id="t-done" class="row" hidden><button id="t-again">Repetir</button><button id="t-next" class="primary"></button></div>
 </main>
 
 <dialog id="settings">
   <h2>Ajustes</h2>
+  <label>Som das notas <select id="timbre"></select></label>
+  <button id="timbre-hear" type="button">Ouvir o som</button>
   <label>Velocidade <select id="speed"><option value="0.6">Bem devagar</option><option value="0.8">Devagar</option><option value="1">Normal</option></select></label>
   <label>Exigência <select id="level"><option value="leve">Leve</option><option value="normal">Normal</option><option value="rigoroso">Rigorosa</option></select></label>
   <label>Volume da minha voz <input id="vol-me" type="range" min="0" max="1" step="0.05"></label>

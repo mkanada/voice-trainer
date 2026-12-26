@@ -1,8 +1,17 @@
 // Som: toca as vozes e captura o microfone. Só usa recursos que existem no Chrome e no Safari.
 import { midiToHz, PitchDetector } from './pitch.js';
 import { songStart } from './recording.js';
+import { gainOf, timbreOf } from './sound.js';
 
 const PAN = { soprano: -0.5, contralto: 0.4, tenor: -0.25, baixo: 0.5 };
+
+const sound = { timbre: 'suave', volume: 0.75 };
+const sessions = new Set(); // abertas agora, para o volume mudar na hora
+export const setTimbre = (id) => { sound.timbre = id; };
+export function setVolume(volume) {
+  sound.volume = volume;
+  for (const s of sessions) if (s.master) s.master.gain.value = gainOf(volume);
+}
 
 export class Session {
   constructor() { this.nodes = []; this.closed = false; }
@@ -14,6 +23,7 @@ export class Session {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     this.ctx = new Ctx({ latencyHint: 'interactive' });
     const resumed = this.ctx.resume();
+    sessions.add(this);
     if (mic) {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('inseguro');
       this.stream = await navigator.mediaDevices.getUserMedia({
@@ -39,13 +49,32 @@ export class Session {
     await resumed;
   }
 
+  /** Por onde sai todo o som: volume geral e um limitador, para poder aumentar sem estourar. */
+  get out() {
+    if (!this.master) {
+      const limiter = this.ctx.createDynamicsCompressor();
+      limiter.threshold.value = -10;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.15;
+      limiter.connect(this.ctx.destination);
+      this.master = this.ctx.createGain();
+      this.master.gain.value = gainOf(sound.volume);
+      this.master.connect(limiter);
+    }
+    return this.master;
+  }
+
   get outputDelay() { return this.ctx.outputLatency || this.ctx.baseLatency || 0; }
   get inputDelay() { return this.track?.getSettings?.().latency || 0; }
 
   /** Um som contínuo por um caminho de notas [[midi, segundos, desliza?]]. Devolve o instante em que acaba. */
   tone(out, path, start, level) {
     const { ctx } = this;
-    this.wave ??= ctx.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, .55, .35, .18, .1, .05]));
+    this.timbre ??= timbreOf(sound.timbre);
+    const { harmonics, attack, sustain } = this.timbre;
+    this.wave ??= ctx.createPeriodicWave(new Float32Array(harmonics.length + 1), new Float32Array([0, ...harmonics]));
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.setPeriodicWave(this.wave);
@@ -57,8 +86,16 @@ export class Session {
       t += dur;
     }
     g.gain.setValueAtTime(0, start);
-    g.gain.linearRampToValueAtTime(level, start + 0.03);
-    g.gain.setValueAtTime(level, Math.max(start + 0.03, t - 0.07));
+    g.gain.linearRampToValueAtTime(level, start + attack);
+    // Sons de corda batida vão sumindo, mas não de todo: a nota comprida continua servindo de guia.
+    const hold = Math.max(start + attack, t - 0.07);
+    // O valor no fim da queda é calculado para a soltura partir exatamente dele.
+    let held = level;
+    if (sustain) {
+      g.gain.setTargetAtTime(level * sustain, start + attack, 0.5);
+      held = level * (sustain + (1 - sustain) * Math.exp(-(hold - start - attack) / 0.5));
+    }
+    g.gain.setValueAtTime(held, hold);
     g.gain.linearRampToValueAtTime(0, t - 0.01);
     osc.connect(g).connect(out);
     osc.start(start);
@@ -68,7 +105,7 @@ export class Session {
   }
 
   /** Lições: toca o caminho direto na saída. */
-  path(path, start) { return this.tone(this.ctx.destination, path, start, 0.3); }
+  path(path, start) { return this.tone(this.out, path, start, 0.3); }
 
   /** Batida de metrônomo, tipo bloco de madeira. */
   click(out, time, strong) {
@@ -119,7 +156,7 @@ export class Session {
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(0.14, t + 0.005);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-      osc.connect(g).connect(this.ctx.destination);
+      osc.connect(g).connect(this.out);
       osc.start(t);
       osc.stop(t + 0.52);
       this.nodes.push(osc);
@@ -134,12 +171,11 @@ export class Session {
     const { ctx } = this;
     const sec = 60 / bpm;
     const t0 = ctx.currentTime + 0.25 + (from - (lead[0] ?? from)) * sec;
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.connect(ctx.destination);
+    const { out: master } = this;
     this.me = ctx.createGain();
     this.others = ctx.createGain();
-    this.me.connect(limiter);
-    this.others.connect(limiter);
+    this.me.connect(master);
+    this.others.connect(master);
     this.volumes(volMe, volOthers);
     const note = (out, midi, start, dur, level) => this.tone(out, [[midi, dur]], start, level);
 
@@ -156,11 +192,11 @@ export class Session {
     }
     // Contagem com batidas secas. Para cantar, a nota inicial soa uma vez, suave, para a pessoa entrar no tom.
     const at = (b) => t0 + (b - from) * sec;
-    lead.forEach((b, i) => this.click(limiter, at(b), i === 0));
-    for (const b of ticks) this.tick(limiter, at(b));
+    lead.forEach((b, i) => this.click(master, at(b), i === 0));
+    for (const b of ticks) this.tick(master, at(b));
     if (cue) {
       const first = song.voices.find((v) => v.id === voiceId).notes.find((n) => n.beat >= from);
-      if (first) note(limiter, first.midi, at(lead[0]) + 0.08, sec * 1.7, cue);
+      if (first) note(master, first.midi, at(lead[0]) + 0.08, sec * 1.7, cue);
     }
     return t0;
   }
@@ -170,15 +206,14 @@ export class Session {
     const { ctx } = this;
     const sec = 60 / song.bpm;
     const t0 = ctx.currentTime + 0.25; // instante em que soa a posição `from`
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.connect(ctx.destination);
+    const { out: master } = this;
     this.levels = new Map();
     for (const t of tracks) {
-      let out = limiter;
+      let out = master;
       if (ctx.createStereoPanner) {
         out = ctx.createStereoPanner();
         out.pan.value = PAN[t.voice.id] ?? 0;
-        out.connect(limiter);
+        out.connect(master);
       }
       const app = ctx.createGain();
       const rec = ctx.createGain();
@@ -219,6 +254,7 @@ export class Session {
   close() {
     if (this.closed) return;
     this.closed = true;
+    sessions.delete(this);
     for (const n of this.nodes) { try { n.stop(); } catch { /* já parou */ } }
     this.stream?.getTracks().forEach((t) => t.stop());
     this.ctx?.close().catch(() => {});

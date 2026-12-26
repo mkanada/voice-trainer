@@ -5,7 +5,8 @@ App em `app/`, em JavaScript puro, sem etapa de compilação e sem dependências
 | Arquivo | Função |
 |---|---|
 | `js/app.js` | telas e fluxo do treino, resultado, ajustes |
-| `js/audio.js` | toca as vozes, metrônomo, mistura do conjunto e captura do microfone |
+| `js/audio.js` | toca as vozes, metrônomo, mistura do conjunto, volume geral e captura do microfone |
+| `js/sound.js` ● | timbres das notas e escala do volume |
 | `js/worklet.js` | recebe as amostras do microfone na linha de áudio |
 | `js/pitch.js` ● | descobre a nota cantada |
 | `js/scoring.js` ● | compara com a música, tolerâncias, atraso |

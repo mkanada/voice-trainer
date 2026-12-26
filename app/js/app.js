@@ -1,5 +1,6 @@
 import { applyUpdate, startUpdates } from './pwa.js';
-import { Session } from './audio.js';
+import { Session, setTimbre, setVolume } from './audio.js';
+import { TIMBRES } from './sound.js';
 import { Roll } from './roll.js';
 import { createGroup } from './group.js';
 import { createEnsemble } from './ensemble.js';
@@ -14,7 +15,7 @@ import { TOLERANCE, pitchDiff, median, verdict, scoreNotes, percentOk, mainProbl
 const $ = (id) => document.getElementById(id);
 const COUNT = 3;
 
-const defaults = { song: null, voice: null, speed: 1, level: 'normal', volMe: 0.7, volOthers: 0.4, withOthers: false, anyOctave: true, diag: false, delay: 0, measured: null, phonesOk: false, noPhones: false, beatLight: false, base: null, lessons: [] };
+const defaults = { song: null, voice: null, speed: 1, level: 'normal', volume: 0.75, timbre: 'suave', volMe: 0.7, volOthers: 0.4, withOthers: false, anyOctave: true, diag: false, delay: 0, measured: null, phonesOk: false, noPhones: false, beatLight: false, base: null, lessons: [] };
 let prefs = { ...defaults };
 try { prefs = { ...defaults, ...JSON.parse(localStorage.getItem('prefs')) }; } catch { /* primeira vez ou sem armazenamento */ }
 const save = () => { try { localStorage.setItem('prefs', JSON.stringify(prefs)); } catch { /* segue sem guardar */ } };
@@ -440,8 +441,35 @@ async function showFormats() {
 }
 
 // ---------- ajustes ----------
+setVolume(prefs.volume);
+setTimbre(prefs.timbre);
+/** O mesmo volume aparece no treino, no conjunto e nas lições. */
+const volumes = document.querySelectorAll('.master-volume');
+for (const input of volumes) {
+  input.value = prefs.volume;
+  input.oninput = () => {
+    prefs.volume = Number(input.value);
+    save();
+    setVolume(prefs.volume);
+    for (const other of volumes) other.value = prefs.volume;
+  };
+}
+$('timbre').replaceChildren(...TIMBRES.map((t) => new Option(t.name, t.id)));
+let sample = null; // amostra do som escolhido
+async function playSample() {
+  sample?.close();
+  const s = sample = new Session();
+  try { await s.open({ mic: false }); } catch (e) { explain(e); return; }
+  if (sample !== s) return;
+  s.path([[60, 0.5], [64, 0.5], [67, 1]], s.ctx.currentTime + 0.1);
+  setTimeout(() => s.close(), 2500);
+}
+$('timbre').onchange = (e) => { prefs.timbre = e.target.value; save(); setTimbre(prefs.timbre); playSample(); };
+$('timbre-hear').onclick = playSample;
+$('settings').addEventListener('close', () => sample?.close());
 function fillSettings() {
   $('speed').value = prefs.speed;
+  $('timbre').value = prefs.timbre;
   $('level').value = prefs.level;
   $('vol-me').value = prefs.volMe;
   $('vol-others').value = prefs.volOthers;

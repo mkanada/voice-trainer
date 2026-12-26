@@ -1,6 +1,6 @@
 // Telas "Músicas" e "Conferir a música": escolher, mudar o tom, importar de MusicXML e apagar.
 import { Session } from './audio.js';
-import { KEYS, keyId, keyName, tooLow, withKey } from './key.js';
+import { KEYS, keyId, keyName, tooHigh, tooLow, withKey } from './key.js';
 import { ScoreError, buildSong, openScore, readScore } from './musicxml.js';
 import { GAPS, findStanzas, gapId, gapName, withGap } from './stanzas.js';
 import { deleteSong, listSongs, listTakes, deleteTake, saveSong } from './store.js';
@@ -81,6 +81,7 @@ export function createSongs({ group, builtIn, current, choose, goHome, explain, 
         box.querySelector('.confirm')?.remove();
         const notes = [];
         if (tooLow(next)) notes.push('Neste tom há notas graves demais para o app ouvir.');
+        if (tooHigh(next)) notes.push('Neste tom há notas agudas demais para o app ouvir.');
         if (recorded) notes.push(`As gravações desta música${group.takesOf(s.id).length ? ', inclusive as do grupo,' : ''} foram feitas no outro tom e serão apagadas.`);
         const hear = el('button', { textContent: 'Ouvir neste tom' });
         hear.onclick = () => play(hear, next);

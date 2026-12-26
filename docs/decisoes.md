@@ -27,6 +27,9 @@ Registradas em 21/12/2026, na conversa que deu origem ao projeto.
 | **Cancelamento de eco fica para depois** (26/12/2026) | Permitiria cantar junto sem fone, mas é feito para fala e só dá para julgar em celular real |
 | Em "Ouvir e repetir", **nada do próximo trecho** toca ou aparece antes de a pessoa pedir (26/12/2026) | No teste do Maurício, seguir sozinho confundia |
 | A música **escolhida pelo regente fica disponível para todo o grupo**, sem outro passo (26/12/2026) | Pedido do Maurício |
+| **Timbre** das notas escolhido por cada pessoa, imitado pelo app, sem gravações (26/12/2026) | O que se ouve melhor depende do aparelho; amostras reais pesariam e exigiriam licença |
+| Um **volume geral**, com limitador, no treino, no conjunto e nas lições (26/12/2026) | O som ficava baixo no celular do Maurício |
+| Tom: até **12 meios tons** para cada lado (26/12/2026) | 6 era pouco |
 
 ## Alternativas de armazenamento avaliadas
 Estimativa: cerca de 3 MB por pessoa em uma música de 4 minutos, a 96 kbps. Valores consultados em 21/12/2026.

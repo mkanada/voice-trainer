@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { baseId, keyId, keyName, tooLow, withKey } from '../app/js/key.js';
+import { KEYS, baseId, keyId, keyName, tooHigh, tooLow, withKey } from '../app/js/key.js';
 import { gapId } from '../app/js/stanzas.js';
 
 const song = JSON.parse(readFileSync(new URL('../app/songs/noite-feliz.json', import.meta.url)));
@@ -31,4 +31,7 @@ test('nomes dos tons e aviso de grave demais', () => {
   assert.deepEqual([0, 1, -2, 3, -4].map(keyName), ['Original', '½ tom acima', '1 tom abaixo', '1½ tom acima', '2 tons abaixo']);
   assert.equal(tooLow(song), false);
   assert.equal(tooLow(withKey(song, -30)), true);
+  assert.equal(tooHigh(song), false);
+  assert.equal(tooHigh(withKey(song, 12)), true);
+  assert.deepEqual([KEYS.length, KEYS[0], KEYS.at(-1), keyName(12)], [25, 12, -12, '6 tons acima']);
 });
