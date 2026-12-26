@@ -30,6 +30,9 @@ test('ouvir e repetir: repete uma vez o trecho ruim, fica com a melhor tentativa
   assert.equal(t.list.length, 2);
   assert.deepEqual(t.grade(r(50), ['a']), { pct: 50, next: 'repeat' });
   assert.deepEqual(t.grade(r(20), ['b']), { pct: 20, next: 'next' });
+  t.back();
+  assert.equal(t.now.from, 0);
+  assert.deepEqual(t.grade(r(40), ['d']), { pct: 40, next: 'next' });
   assert.equal(t.now.from, 8);
   assert.deepEqual(t.grade(r(90), ['c']), { pct: 90, next: 'end' });
   assert.deepEqual(t.frames, ['a', 'c']);

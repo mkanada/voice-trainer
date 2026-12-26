@@ -25,6 +25,7 @@ Registradas em 21/12/2026, na conversa que deu origem ao projeto.
 | **Pausa entre estrofes** ajustável, 2 tempos nas músicas novas; vale para a música, não para cada cantor (25/12/2026) | Sem ela ficava corrido; igual para todos, senão as gravações do grupo não encaixam |
 | **Treino sem fone** com "Ouvir e repetir" e "Cantar só com a batida" (26/12/2026) | O app não consegue separar a voz da pessoa do que ele mesmo toca; nesses modos não há o que confundir |
 | **Cancelamento de eco fica para depois** (26/12/2026) | Permitiria cantar junto sem fone, mas é feito para fala e só dá para julgar em celular real |
+| Em "Ouvir e repetir", **nada do próximo trecho** toca ou aparece antes de a pessoa pedir (26/12/2026) | No teste do Maurício, seguir sozinho confundia |
 
 ## Alternativas de armazenamento avaliadas
 Estimativa: cerca de 3 MB por pessoa em uma música de 4 minutos, a 96 kbps. Valores consultados em 21/12/2026.

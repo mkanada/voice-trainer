@@ -47,12 +47,11 @@ export class Roll {
 
     g.textBaseline = 'middle';
     for (const n of notes) {
+      if (n.beat < from || n.beat >= to) continue; // o que é de outro trecho só confundiria
       const x0 = x(n.beat), bw = n.dur * pxBeat - 3;
       if (x0 > w || x0 + bw < 0) continue;
       const active = beat >= n.beat && beat < n.beat + n.dur;
       const state = states?.get(n);
-      const outside = n.beat < from || n.beat >= to;
-      g.globalAlpha = outside ? 0.3 : 1;
       g.fillStyle = state ? C[state] : active ? C.now : C.bar;
       g.beginPath();
       if (g.roundRect) g.roundRect(x0, y(n.midi) - bh / 2, bw, bh, 7); else g.rect(x0, y(n.midi) - bh / 2, bw, bh);
@@ -68,7 +67,6 @@ export class Roll {
         g.fillText(ARROW[state], x0 + bw - 20, y(n.midi) + 1);
       }
     }
-    g.globalAlpha = 1;
 
     // Linha da voz. Com oitava livre, aparece na oitava da nota que devia ser cantada.
     let i = 0, prev = null, tip = null;

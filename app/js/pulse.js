@@ -61,5 +61,7 @@ export class Turns {
     this.at++;
     return { pct, next: this.now ? 'next' : 'end' };
   }
+  /** Volta ao trecho que acabou de ser cantado. */
+  back() { this.at--; }
   get frames() { return this.list.flatMap((t) => t.best?.frames ?? []); }
 }

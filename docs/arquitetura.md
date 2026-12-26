@@ -44,7 +44,7 @@ O instante de cada amostra vem do relógio de áudio. Descontam-se o atraso info
 ## Treino sem fone
 Sem fone, o microfone ouve o alto-falante. Se o app tocar a nota pedida, ele avalia a si mesmo: em teste simulado, com a pessoa calada, dava 100%. Por isso, com **"Estou sem fone"** ligado, nada com altura definida soa enquanto o app escuta.
 
-- **Ouvir e repetir:** o app toca um trecho, cala, conta três e escuta. Abaixo de 60% de acerto, repete o trecho uma vez; vale a melhor tentativa. Não gera gravação para o conjunto.
+- **Ouvir e repetir:** o app toca um trecho, cala, conta três e escuta. Abaixo de 60% de acerto, repete o trecho uma vez; vale a melhor tentativa. O trecho seguinte só toca quando a pessoa pede, e a tela mostra só as notas do trecho atual. Não gera gravação para o conjunto.
 - **Cantar só com a batida:** nota inicial na contagem e depois só a batida. A música inteira na velocidade normal gera gravação.
 - A batida durante o canto é um ruído curto, sem altura, que o detector ignora, junto de uma luz na linha do "agora". Em Ajustes, dá para deixar só a luz, para a batida não vazar na gravação.
 

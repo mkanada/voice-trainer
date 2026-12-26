@@ -86,7 +86,7 @@ function feedback(el, state, big, small = '') {
 }
 function idle() {
   $('start-row').hidden = false;
-  $('stop').hidden = true;
+  $('stop').hidden = $('turn-row').hidden = true;
   $('phrase').disabled = false;
   $('diag').hidden = true;
   $('no-phones').disabled = false;
@@ -163,12 +163,13 @@ function playNow(r, sings = r.mode !== 'listen') {
 function playTurn(r) {
   const { from, to } = r.turns.now;
   clear(r);
+  $('turn-row').hidden = true;
   Object.assign(r, { from, to, phase: 'app' });
   // A última nota pode passar do fim do trecho.
   r.quiet = Math.max(to, ...song.voices.flatMap((v) => v.notes.filter((n) => n.beat >= from && n.beat < to).map((n) => n.beat + n.dur)));
   playNow(r, false);
 }
-/** Passa de "app toca" para "você canta", para "como foi" e para o trecho seguinte. Devolve true quando acabou. */
+/** Passa de "app toca" para "você canta" e para "como foi". O trecho seguinte só toca quando a pessoa pede. Devolve true quando acabou. */
 function moveTurn(r, beat) {
   const now = r.session.ctx.currentTime;
   if (r.phase === 'app') {
@@ -179,9 +180,10 @@ function moveTurn(r, beat) {
     const { pct, next } = r.turns.grade(results, r.frames);
     if (next === 'end') return true;
     const problem = mainProblem(results);
-    r.said = [pct >= 80 ? 'ok' : problem, pct >= 80 ? 'Muito bem!' : ADVICE[problem], next === 'repeat' ? 'Vamos de novo: escute' : 'Agora o próximo trecho'];
+    r.said = [pct >= 80 ? 'ok' : problem, pct >= 80 ? 'Muito bem!' : ADVICE[problem], next === 'repeat' ? 'Vamos de novo: escute' : `Trecho ${r.turns.at} de ${r.turns.list.length}`];
     r.phase = 'said';
-    r.until = now + 2.2;
+    r.until = next === 'repeat' ? now + 2.2 : Infinity;
+    $('turn-row').hidden = next === 'repeat';
   } else if (now > r.until) playTurn(r);
   return false;
 }
@@ -206,7 +208,7 @@ function explain(e) {
 const beatAt = (r, time) => r.from + ((time - r.t0) * r.bpm) / 60;
 const noteAt = (b) => voice.notes.find((n) => b >= n.beat && b < n.beat + n.dur);
 /** Pausa que vale avisar: a última nota já acabou há um tempo e a próxima ainda demora. */
-const resting = (b) => !voice.notes.some((n) => b >= n.beat - 1 && b < n.beat + n.dur + 0.5);
+const resting = (r, b) => !voice.notes.some((n) => n.beat >= r.from && n.beat < r.to && b >= n.beat - 1 && b < n.beat + n.dur + 0.5);
 
 /** Chega uma medida do microfone (~47 por segundo). */
 function hear(r, p) {
@@ -251,14 +253,14 @@ function tick(r) {
   else if (r.mode === 'listen') tell('idle', '', 'Acompanhe as barras: mais alta, mais agudo');
   else {
     const far = Math.abs(r.diff) > 2 ? 'bastante' : 'um pouco';
-    if (resting(beat)) tell('count', '', 'Pausa: espere a sua vez');
+    if (beat >= r.to) { /* acabou: fica a última mensagem */ } else if (resting(r, beat)) tell('count', '', 'Pausa: espere a sua vez');
     else if (r.live === 'ok') tell('ok', 'Isso!');
     else if (r.live === 'baixo') tell('baixo', 'Suba ↑', far);
     else if (r.live === 'alto') tell('alto', 'Desça ↓', far);
     else if (r.live === 'mudo') tell('mudo', 'Cante!', 'Não estou ouvindo a sua voz');
     else tell('count', 'Cante!');
   }
-  roll.draw({ notes: voice.notes, beat, bpm: r.bpm, frames: r.frames, states: r.states, live: r.live, anyOctave: prefs.anyOctave, from: r.from, to: r.to, glow: glow(r.beats, beat, r.bpm) });
+  roll.draw({ notes: voice.notes, beat: Math.min(beat, r.to), bpm: r.bpm, frames: r.frames, states: r.states, live: r.live, anyOctave: prefs.anyOctave, from: r.from, to: r.to, glow: glow(r.beats, beat, r.bpm) });
   if (!$('diag').hidden) diagnose(r);
   if (r.turns ? moveTurn(r, beat) : beat > r.to + 0.6 * (r.bpm / 60)) {
     // O resultado é do trecho todo que foi pedido, com a melhor tentativa de cada parte.
@@ -483,6 +485,8 @@ $('back').onclick = showHome;
 $('listen').onclick = () => start('listen');
 $('sing').onclick = singNow;
 $('stop').onclick = stop;
+$('turn-next').onclick = () => { if (run?.phase === 'said') playTurn(run); };
+$('turn-again').onclick = () => { if (run?.phase === 'said') { run.turns.back(); playTurn(run); } };
 $('echo').onclick = () => start('echo');
 $('no-phones').onchange = (e) => { prefs.noPhones = e.target.checked; save(); idle(); };
 $('phones-none').onclick = () => { prefs.noPhones = true; save(); $('phones').close(); idle(); };
