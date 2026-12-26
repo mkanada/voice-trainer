@@ -61,6 +61,7 @@ button:active { background: var(--line); }
 #controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .field { display: flex; align-items: center; gap: 12px; }
 .field select { flex: 1; text-overflow: ellipsis; }
+#start-row.no-phones #sing { grid-column: 1 / -1; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); color: var(--text); padding: 24px 20px; }
@@ -141,3 +142,9 @@ button:disabled { opacity: .5; cursor: default; }
 
 .pause { display: grid; gap: 12px; }
 .confirm { display: grid; gap: 12px; }
+
+@media (orientation: portrait) and (max-height: 720px) {
+  #practice .stage { min-height: 110px; }
+  #practice .feedback { min-height: 72px; }
+  #practice, #controls { gap: 6px; }
+}

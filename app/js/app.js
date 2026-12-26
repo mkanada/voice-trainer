@@ -5,6 +5,7 @@ import { createGroup } from './group.js';
 import { createEnsemble } from './ensemble.js';
 import { Take, autoGain, songStart } from './recording.js';
 import { createSongs } from './songs.js';
+import { Turns, glow, pulses } from './pulse.js';
 import { listSongs, listTakes, saveTake } from './store.js';
 import { createTrainer } from './trainer.js';
 import { TOLERANCE, pitchDiff, median, verdict, scoreNotes, percentOk, mainProblem, estimateDelay } from './scoring.js';
@@ -12,7 +13,7 @@ import { TOLERANCE, pitchDiff, median, verdict, scoreNotes, percentOk, mainProbl
 const $ = (id) => document.getElementById(id);
 const COUNT = 3;
 
-const defaults = { song: null, voice: null, speed: 1, level: 'normal', volMe: 0.7, volOthers: 0.4, withOthers: false, anyOctave: true, diag: false, delay: 0, measured: null, phonesOk: false, base: null, lessons: [] };
+const defaults = { song: null, voice: null, speed: 1, level: 'normal', volMe: 0.7, volOthers: 0.4, withOthers: false, anyOctave: true, diag: false, delay: 0, measured: null, phonesOk: false, noPhones: false, beatLight: false, base: null, lessons: [] };
 let prefs = { ...defaults };
 try { prefs = { ...defaults, ...JSON.parse(localStorage.getItem('prefs')) }; } catch { /* primeira vez ou sem armazenamento */ }
 const save = () => { try { localStorage.setItem('prefs', JSON.stringify(prefs)); } catch { /* segue sem guardar */ } };
@@ -88,8 +89,17 @@ function idle() {
   $('stop').hidden = true;
   $('phrase').disabled = false;
   $('diag').hidden = true;
-  tell('idle', '', 'Ouça a sua voz primeiro. Depois, cante junto.');
+  $('no-phones').disabled = false;
+  paintMode();
+  tell('idle', '', prefs.noPhones ? 'Comece por “Ouvir e repetir”. Depois, cante a música só com a batida.' : 'Ouça a sua voz primeiro. Depois, cante junto.');
   drawIdle();
+}
+function paintMode() {
+  $('no-phones').checked = prefs.noPhones;
+  $('echo').hidden = !prefs.noPhones;
+  $('start-row').classList.toggle('no-phones', prefs.noPhones);
+  $('sing').classList.toggle('primary', !prefs.noPhones);
+  $('sing').textContent = prefs.noPhones ? 'Cantar só com a batida' : 'Cantar';
 }
 function drawIdle() {
   if (run || !voice) return;
@@ -99,16 +109,22 @@ function drawIdle() {
 roll.onresize = drawIdle;
 
 // ---------- treino ----------
+// Modos: 'listen' (só ouvir), 'sing' (cantar o trecho) e 'echo' (o app toca um trecho, cala, e a pessoa repete).
+// Sem fone, nada com altura soa enquanto o app escuta; senão ele ouviria a si mesmo.
+let lastMode = 'sing';
 async function start(mode) {
   if (run) return;
-  const me = { mode, session: new Session(), ...section(), bpm: bpm(), frames: [], recent: [], states: new Map(), live: null, liveAt: 0, t0: null };
+  const me = { mode, session: new Session(), ...section(), bpm: bpm(), t0: null };
+  clear(me);
+  me.noPhones = mode === 'echo' || prefs.noPhones;
+  if (mode !== 'listen') lastMode = mode;
   run = me;
   $('start-row').hidden = true;
   $('stop').hidden = false;
-  $('phrase').disabled = true;
-  tell('count', '', mode === 'sing' ? 'Preparando o microfone…' : 'Preparando…');
+  $('phrase').disabled = $('no-phones').disabled = true;
+  tell('count', '', mode !== 'listen' ? 'Preparando o microfone…' : 'Preparando…');
   try {
-    await me.session.open({ mic: mode === 'sing', onPitch: (p) => hear(me, p), onAudio: (data, time) => me.take?.write(data, time) });
+    await me.session.open({ mic: mode !== 'listen', onPitch: (p) => hear(me, p), onAudio: (data, time) => me.take?.write(data, time) });
   } catch (e) {
     if (run !== me) return;
     stop();
@@ -116,15 +132,58 @@ async function start(mode) {
     return;
   }
   if (run !== me) return;
-  me.t0 = me.session.play(song, { voiceId: voice.id, from: me.from, to: me.to, bpm: me.bpm, volMe: prefs.volMe, volOthers: othersVolume(), countBeats: COUNT, cue: mode === 'sing' });
+  if (mode === 'echo') {
+    me.whole = { from: me.from, to: me.to };
+    const p = song.phrases[$('phrase').value];
+    me.turns = new Turns(p ? [p] : song.phrases, voice.notes);
+    playTurn(me);
+  } else playNow(me);
   // Só a música inteira em velocidade normal serve para juntar com as outras vozes.
   if (mode === 'sing' && me.from === 0 && me.to === song.phrases.at(-1).to && prefs.speed === 1) {
     me.take = new Take(me.session.ctx.sampleRate, me.t0, (me.to * 60) / me.bpm);
   }
-  $('diag').hidden = !(prefs.diag && mode === 'sing');
+  $('diag').hidden = !(prefs.diag && mode !== 'listen');
   try { me.lock = await navigator.wakeLock?.request('screen'); } catch { /* a tela pode apagar; não impede o treino */ }
   if (run !== me) { me.lock?.release(); return; }
   requestAnimationFrame(() => tick(me));
+}
+const clear = (r) => Object.assign(r, { frames: [], recent: [], states: new Map(), live: null, liveAt: 0, note: null });
+/** Agenda o som de r.from a r.to: as vozes ou, se a pessoa canta sem fone, só a batida. */
+function playNow(r, sings = r.mode !== 'listen') {
+  const { lead, inside } = pulses(song, r.from, r.to, r.phase === 'app' ? 0 : COUNT);
+  const bare = sings && r.noPhones;
+  r.lead = lead;
+  r.beats = bare ? [...lead, ...inside] : [];
+  r.t0 = r.session.play(song, {
+    voiceId: voice.id, from: r.from, to: r.to, bpm: r.bpm, volMe: prefs.volMe, volOthers: othersVolume(),
+    lead, cue: !sings ? 0 : bare ? 0.3 : 0.13, ticks: bare && !prefs.beatLight ? inside : [], notes: !bare,
+  });
+}
+/** "Ouvir e repetir": o app toca o trecho da vez; o microfone é ignorado até ele calar. */
+function playTurn(r) {
+  const { from, to } = r.turns.now;
+  clear(r);
+  Object.assign(r, { from, to, phase: 'app' });
+  // A última nota pode passar do fim do trecho.
+  r.quiet = Math.max(to, ...song.voices.flatMap((v) => v.notes.filter((n) => n.beat >= from && n.beat < to).map((n) => n.beat + n.dur)));
+  playNow(r, false);
+}
+/** Passa de "app toca" para "você canta", para "como foi" e para o trecho seguinte. Devolve true quando acabou. */
+function moveTurn(r, beat) {
+  const now = r.session.ctx.currentTime;
+  if (r.phase === 'app') {
+    if (beat > r.quiet) { r.phase = 'me'; playNow(r); }
+  } else if (r.phase === 'me') {
+    if (beat <= r.to + 0.6 * (r.bpm / 60)) return false;
+    const results = score(r, voice.notes.filter((n) => n.beat >= r.from && n.beat < r.to));
+    const { pct, next } = r.turns.grade(results, r.frames);
+    if (next === 'end') return true;
+    const problem = mainProblem(results);
+    r.said = [pct >= 80 ? 'ok' : problem, pct >= 80 ? 'Muito bem!' : ADVICE[problem], next === 'repeat' ? 'Vamos de novo: escute' : 'Agora o próximo trecho'];
+    r.phase = 'said';
+    r.until = now + 2.2;
+  } else if (now > r.until) playTurn(r);
+  return false;
 }
 function stop() {
   if (!run) return;
@@ -152,7 +211,7 @@ const resting = (b) => !voice.notes.some((n) => b >= n.beat - 1 && b < n.beat + 
 /** Chega uma medida do microfone (~47 por segundo). */
 function hear(r, p) {
   r.mic = p;
-  if (r.t0 === null || run !== r) return;
+  if (r.t0 === null || run !== r || (r.phase && r.phase !== 'me')) return;
   const delay = r.session.outputDelay + r.session.inputDelay + prefs.delay / 1000;
   const beat = beatAt(r, p.time - delay);
   if (beat < r.from || beat >= r.to) return;
@@ -179,13 +238,16 @@ function hear(r, p) {
 function tick(r) {
   if (run !== r) return;
   const beat = beatAt(r, r.session.ctx.currentTime - r.session.outputDelay);
-  if (r.mode === 'sing') {
+  if (r.mode !== 'listen' && r.phase !== 'app') {
     for (const n of voice.notes) {
       if (n.beat < r.from || n.beat >= r.to || r.states.has(n) || beat < n.beat + n.dur + 0.4) continue;
       r.states.set(n, score(r, [n])[0].state);
     }
   }
-  if (beat < r.from) tell('count', String(Math.min(COUNT, Math.ceil(r.from - beat))), r.mode === 'sing' ? 'Prepare a sua primeira nota' : '');
+  const part = r.turns && r.turns.list.length > 1 ? `Trecho ${r.turns.at + 1} de ${r.turns.list.length}` : '';
+  if (r.phase === 'app') tell('count', 'Escute', part);
+  else if (r.phase === 'said') tell(r.said[0], r.said[1], r.said[2]);
+  else if (beat < r.from) tell('count', String(Math.min(COUNT, COUNT + 1 - r.lead.filter((b) => b <= beat).length)), r.turns ? 'Agora é a sua vez' : r.mode === 'sing' ? 'Prepare a sua primeira nota' : '');
   else if (r.mode === 'listen') tell('idle', '', 'Acompanhe as barras: mais alta, mais agudo');
   else {
     const far = Math.abs(r.diff) > 2 ? 'bastante' : 'um pouco';
@@ -196,9 +258,14 @@ function tick(r) {
     else if (r.live === 'mudo') tell('mudo', 'Cante!', 'Não estou ouvindo a sua voz');
     else tell('count', 'Cante!');
   }
-  roll.draw({ notes: voice.notes, beat, bpm: r.bpm, frames: r.frames, states: r.states, live: r.live, anyOctave: prefs.anyOctave, from: r.from, to: r.to });
+  roll.draw({ notes: voice.notes, beat, bpm: r.bpm, frames: r.frames, states: r.states, live: r.live, anyOctave: prefs.anyOctave, from: r.from, to: r.to, glow: glow(r.beats, beat, r.bpm) });
   if (!$('diag').hidden) diagnose(r);
-  if (beat > r.to + 0.6 * (r.bpm / 60)) { finish(r); return; }
+  if (r.turns ? moveTurn(r, beat) : beat > r.to + 0.6 * (r.bpm / 60)) {
+    // O resultado é do trecho todo que foi pedido, com a melhor tentativa de cada parte.
+    if (r.turns) Object.assign(r, r.whole, { frames: r.turns.frames });
+    finish(r);
+    return;
+  }
   requestAnimationFrame(() => tick(r));
 }
 const options = (r) => ({ bpm: r.bpm, tol: TOLERANCE[prefs.level], anyOctave: prefs.anyOctave });
@@ -225,7 +292,7 @@ function finish(r) {
   const notes = voice.notes.filter((n) => n.beat >= r.from && n.beat < r.to);
   const { mode } = r;
   stop();
-  if (mode !== 'sing') { tell('idle', '', 'Agora é a sua vez: toque em Cantar.'); return; }
+  if (mode === 'listen') { tell('idle', '', prefs.noPhones ? 'Agora é a sua vez: toque em “Ouvir e repetir”.' : 'Agora é a sua vez: toque em Cantar.'); return; }
   const results = score(r, notes);
   last = { results, frames: r.frames };
   const est = estimateDelay(notes, r.frames, options(r));
@@ -261,7 +328,7 @@ function finish(r) {
       const b = document.createElement('button');
       b.textContent = 'Treinar';
       b.setAttribute('aria-label', `Treinar o trecho ${phraseText(p, voice.notes) || i + 1}`);
-      b.onclick = () => { $('phrase').value = i; $('result').close(); drawIdle(); start('sing'); };
+      b.onclick = () => { $('phrase').value = i; $('result').close(); drawIdle(); start(prefs.noPhones ? 'echo' : 'sing'); };
       li.append(b);
     }
     return [li];
@@ -287,7 +354,7 @@ async function offerTake(r, est, pct) {
   $('r-hear').parentElement.hidden = !r.take;
   $('r-save').disabled = false;
   $('r-save').textContent = send ? 'Enviar para o grupo' : 'Guardar no conjunto';
-  $('r-rec-note').textContent = !r.take ? 'Para juntar com as outras vozes, cante a música inteira na velocidade normal.'
+  $('r-rec-note').textContent = !r.take ? `Para juntar com as outras vozes, ${prefs.noPhones ? 'toque em “Cantar só com a batida”, com' : 'cante'} a música inteira na velocidade normal.`
     : send && pct < 80 ? `Ficou em ${pct}%. Você escolhe: enviar assim mesmo ou cantar de novo.`
     : group.data && !send ? 'Esta música não está no grupo, então a gravação fica só neste aparelho.' : '';
   if (!r.take || silent) return;
@@ -362,6 +429,7 @@ function fillSettings() {
   $('vol-me').value = prefs.volMe;
   $('vol-others').value = prefs.volOthers;
   $('any-octave').checked = prefs.anyOctave;
+  $('beat-light').checked = prefs.beatLight;
   $('show-diag').checked = prefs.diag;
   $('delay').value = prefs.delay;
   $('delay-out').textContent = `${prefs.delay} ms`;
@@ -383,6 +451,7 @@ bind('vol-me', 'volMe', (e) => Number(e.value));
 bind('vol-others', 'volOthers', (e) => Number(e.value));
 bind('with-others', 'withOthers', (e) => e.checked);
 bind('any-octave', 'anyOctave', (e) => e.checked);
+bind('beat-light', 'beatLight', (e) => e.checked);
 bind('show-diag', 'diag', (e) => e.checked);
 bind('delay', 'delay', (e) => Number(e.value));
 $('use-delay').onclick = () => { prefs.delay = suggested; save(); fillSettings(); };
@@ -409,12 +478,15 @@ function chooseSong(next, quiet) {
   paintSong();
   if (!quiet) showHome();
 }
-const singNow = () => (prefs.phonesOk ? start('sing') : $('phones').showModal());
+const singNow = () => (prefs.phonesOk || prefs.noPhones ? start('sing') : $('phones').showModal());
 $('back').onclick = showHome;
 $('listen').onclick = () => start('listen');
 $('sing').onclick = singNow;
 $('stop').onclick = stop;
-$('again').onclick = () => { $('result').close(); start('sing'); };
+$('echo').onclick = () => start('echo');
+$('no-phones').onchange = (e) => { prefs.noPhones = e.target.checked; save(); idle(); };
+$('phones-none').onclick = () => { prefs.noPhones = true; save(); $('phones').close(); idle(); };
+$('again').onclick = () => { $('result').close(); start(lastMode); };
 $('phones-ok').onclick = () => { prefs.phonesOk = true; save(); $('phones').close(); start('sing'); };
 $('phrase').onchange = drawIdle;
 $('open-settings').onclick = () => { stop(); showFormats(); fillSettings(); $('settings').showModal(); };

@@ -23,6 +23,8 @@ Registradas em 21/12/2026, na conversa que deu origem ao projeto.
 | Envio sempre com um toque em "Enviar", mesmo acima de 80% de acerto | A voz só sai do aparelho quando a pessoa pede |
 | Compressão própria (**ADPCM**) no envio, em vez de Opus ou MP3 | Igual em todos os navegadores e sem atraso acrescentado; ocupa cerca de 1,4 MB por minuto |
 | **Pausa entre estrofes** ajustável, 2 tempos nas músicas novas; vale para a música, não para cada cantor (25/12/2026) | Sem ela ficava corrido; igual para todos, senão as gravações do grupo não encaixam |
+| **Treino sem fone** com "Ouvir e repetir" e "Cantar só com a batida" (26/12/2026) | O app não consegue separar a voz da pessoa do que ele mesmo toca; nesses modos não há o que confundir |
+| **Cancelamento de eco fica para depois** (26/12/2026) | Permitiria cantar junto sem fone, mas é feito para fala e só dá para julgar em celular real |
 
 ## Alternativas de armazenamento avaliadas
 Estimativa: cerca de 3 MB por pessoa em uma música de 4 minutos, a 96 kbps. Valores consultados em 21/12/2026.

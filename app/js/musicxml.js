@@ -125,7 +125,12 @@ function readPart(part, info, seen) {
       if (e.name === 'attributes') {
         div = Number(textOf(e, 'divisions')) || div;
         const time = kid(e, 'time');
-        if (time && !seen.bar) seen.bar = (textOf(time, 'beats').split('+').reduce((s, b) => s + Number(b), 0) * 4) / Number(textOf(time, 'beat-type')) || null;
+        if (time && !seen.bar) {
+          // Compasso composto (6/8, 9/8, 12/8): a batida vale três figuras, e não uma semínima.
+          const count = Number(textOf(time, 'beats')), type = Number(textOf(time, 'beat-type'));
+          seen.pulse = type >= 8 && count % 3 === 0 ? 12 / type : 1;
+          seen.bar = (textOf(time, 'beats').split('+').reduce((s, b) => s + Number(b), 0) * 4) / Number(textOf(time, 'beat-type')) || null;
+        }
         const t = kid(e, 'transpose');
         if (t) transpose = Number(textOf(t, 'chromatic')) + 12 * Number(textOf(t, 'octave-change'));
       } else if (e.name === 'backup') now -= dur();
@@ -370,7 +375,7 @@ export function readScore(xml) {
     title: textOf(kid(score, 'work'), 'work-title') || textOf(score, 'movement-title') || '',
     credit: [...new Set([...creator('composer'), ...creator('lyricist'), ...creator('poet'), ...creator('arranger')])].join(', '),
     rights: who ? textOf(who, 'rights') : '',
-    bpm: Math.min(240, Math.max(30, bpm || 88)), beatsPerBar: seen.bar ?? 4,
+    bpm: Math.min(240, Math.max(30, bpm || 88)), beatsPerBar: seen.bar ?? 4, pulse: seen.pulse ?? 1,
     lines, steps, warnings,
   };
 }
@@ -437,8 +442,11 @@ export function buildSong(score, { id, title, credit, bpm, voices, gap = 0 }) {
   const start = score.steps.findLast((s) => s.t <= first).t; // pula a introdução instrumental
   const end = Math.max(...voices.map((v) => v.line.notes.at(-1)).map((n) => n.t + n.d));
   const cuts = [start, ...phraseCuts(score, voices.map((v) => v.line), start, end), end];
+  // O primeiro compasso pode ser incompleto: a batida é contada a partir do segundo.
+  const second = score.steps.find((s) => s.t > start);
   return withGap({
     format: 1, id, title, credit, bpm, beatsPerBar: score.beatsPerBar,
+    pulse: { unit: score.pulse, phase: second ? beats(second.t - start) % score.pulse : 0 },
     gap: 0, stanzas: score.steps.filter((s) => s.stanza && s.t > start && s.t < end).map((s) => beats(s.t - start)),
     phrases: cuts.slice(1).map((to, i) => ({ from: beats(cuts[i] - start), to: beats(to - start) })),
     voices: voices.map(({ line, name }) => ({

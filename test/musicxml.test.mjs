@@ -132,3 +132,9 @@ test('abre .mxl (comprimido ou não), UTF-16 e explica o arquivo do MuseScore', 
   await assert.rejects(openScore(zip([['a.txt', 'x', true]])), ScoreError);
   await assert.rejects(openScore(Buffer.from('PK\u0003\u0004 cortado')), ScoreError);
 });
+test('batida: 6/8 vale tempo e meio, contada depois do compasso incompleto do início', () => {
+  const six = (ms) => score([['Soprano', ...ms]]).replace('<beats>4</beats><beat-type>4</beat-type>', '<beats>6</beats><beat-type>8</beat-type>');
+  assert.deepEqual(build(readScore(six([n('C5', .5, 'O'), n('D5', 1.5, 'a') + n('D5', 1.5, 'b'), n('E5', 3, 'c')]))).pulse, { unit: 1.5, phase: .5 });
+  assert.deepEqual(build(readScore(six([n('D5', 3, 'a'), n('E5', 3, 'c')]))).pulse, { unit: 1.5, phase: 0 });
+  assert.deepEqual(build(readScore(score([['Soprano', n('C5', 1, 'O'), n('D5', 4, 'a')]]))).pulse, { unit: 1, phase: 0 });
+});

@@ -23,8 +23,8 @@ export class Roll {
     this.g.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  /** beat = agora; frames = [{beat, midi}]; states = Map(nota → estado); live = estado atual da voz */
-  draw({ notes, beat, bpm, frames = [], states, live, anyOctave, from, to }) {
+  /** beat = agora; glow = luz da batida (0 a 1); frames = [{beat, midi}]; states = Map(nota → estado); live = estado atual da voz */
+  draw({ notes, beat, bpm, frames = [], states, live, anyOctave, from, to, glow = 0 }) {
     const { g, w, h } = this;
     if (!w || !h) return;
     const pxBeat = Math.max(w / 6.2, 80 * (60 / bpm));
@@ -38,6 +38,12 @@ export class Roll {
     g.fillRect(0, 0, w, h);
     g.fillStyle = C.grid;
     g.fillRect(w * HEAD - 1, 0, 2, h);
+    if (glow) {
+      g.globalAlpha = glow;
+      g.fillStyle = C.text;
+      g.fillRect(w * HEAD - 4, 0, 8, h);
+      g.globalAlpha = 1;
+    }
 
     g.textBaseline = 'middle';
     for (const n of notes) {

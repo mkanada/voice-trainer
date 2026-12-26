@@ -9,6 +9,7 @@ App em `app/`, em JavaScript puro, sem etapa de compilação e sem dependências
 | `js/worklet.js` | recebe as amostras do microfone na linha de áudio |
 | `js/pitch.js` ● | descobre a nota cantada |
 | `js/scoring.js` ● | compara com a música, tolerâncias, atraso |
+| `js/pulse.js` ● | onde cai a batida e a ordem de "Ouvir e repetir" |
 | `js/roll.js` | desenha as barras e a linha da voz |
 | `js/lesson.js` ● | regras das lições |
 | `js/trainer.js` | telas das lições |
@@ -40,6 +41,13 @@ Algoritmo YIN, de 65 a 1100 Hz, cerca de 47 medidas por segundo. Os testes exige
 ## Atraso e sincronia
 O instante de cada amostra vem do relógio de áudio. Descontam-se o atraso informado pelo aparelho e o ajuste manual. Depois do treino, `estimateDelay` procura o deslocamento que melhor encaixa a voz na música; nas gravações, isso vira o ajuste inicial de "Acertar o tempo". Voz que quase não muda de nota não dá para medir: usa-se a última medida do aparelho. Um atraso constante do próprio cantor é indistinguível do atraso do aparelho e também é corrigido.
 
+## Treino sem fone
+Sem fone, o microfone ouve o alto-falante. Se o app tocar a nota pedida, ele avalia a si mesmo: em teste simulado, com a pessoa calada, dava 100%. Por isso, com **"Estou sem fone"** ligado, nada com altura definida soa enquanto o app escuta.
+
+- **Ouvir e repetir:** o app toca um trecho, cala, conta três e escuta. Abaixo de 60% de acerto, repete o trecho uma vez; vale a melhor tentativa. Não gera gravação para o conjunto.
+- **Cantar só com a batida:** nota inicial na contagem e depois só a batida. A música inteira na velocidade normal gera gravação.
+- A batida durante o canto é um ruído curto, sem altura, que o detector ignora, junto de uma luz na linha do "agora". Em Ajustes, dá para deixar só a luz, para a batida não vazar na gravação.
+
 ## Lições
 São 21, em cinco grupos. A primeira descobre a altura confortável da pessoa, base de todas as outras.
 
@@ -62,13 +70,15 @@ Depois de uns 9 segundos tentando, o app toca um som que sai da nota da pessoa e
 {
   "format": 1, "id": "noite-feliz", "title": "Noite Feliz", "credit": "…",
   "bpm": 88, "beatsPerBar": 3,
-  "gap": 2, "stanzas": [38, 76],
+  "gap": 2, "stanzas": [38, 76], "pulse": { "unit": 1, "phase": 0 },
   "phrases": [{ "from": 0, "to": 12 }],
   "voices": [{ "id": "soprano", "name": "Soprano", "hint": "…",
     "notes": [{ "beat": 0, "dur": 1.5, "midi": 65, "text": "Noi-" }] }]
 }
 ```
 `beat` e `dur` são em tempos. `stanzas` diz onde começa cada estrofe a partir da segunda, e `gap`, a pausa em tempos já incluída antes delas (`js/stanzas.js`); os dois são opcionais. Mudar a pausa muda o `id`, porque as gravações antigas deixam de encaixar. No texto, `-` no fim indica que a palavra continua, e `~` que a sílaba anterior segue em outra nota.
+
+`pulse` é opcional: de quantos em quantos tempos cai a batida (1,5 em 6/8) e onde cai a primeira. Sem ele, vale 1 tempo; músicas em 6/8 importadas antes desta opção precisam ser importadas de novo para a batida ficar certa.
 
 ## Importação de MusicXML
 Aceita `.musicxml`, `.xml` e `.mxl`. O arquivo do MuseScore (`.mscz`) tem de ser exportado antes.
@@ -84,7 +94,7 @@ Limites: uma só velocidade por música; "D.C." escrito só como texto não é s
 Conferido em 22/12/2026 com 600 hinos que não podem ser distribuídos: todos foram lidos. Em 19 deles, comparados com o MIDI do MuseScore, a ordem das repetições foi a mesma e só 2 de cerca de 12 mil notas diferiram.
 
 ## Limites conhecidos
-- **Fone** é necessário para treinar a música e gravar; com fio funciona melhor. Com Bluetooth, o celular pode cair para o "modo chamada".
+- **Fone** é necessário para cantar junto com as vozes; com fio funciona melhor. Sem ele, há os dois modos de [treino sem fone](#treino-sem-fone). Com Bluetooth, o celular pode cair para o "modo chamada".
 - O app para quando sai do primeiro plano.
 - Limpar os dados do navegador apaga gravações, progresso e a entrada no grupo.
 - O link publicado é público; só foi pedido aos buscadores que não o mostrem.

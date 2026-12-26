@@ -70,8 +70,10 @@
   <div id="controls">
     <label class="field">Trecho <select id="phrase"></select></label>
     <label class="check"><input id="with-others" type="checkbox"> Tocar as outras vozes junto</label>
+    <label class="check"><input id="no-phones" type="checkbox"> Estou sem fone</label>
     <div class="row" id="start-row">
       <button id="listen">Ouvir minha voz</button>
+      <button id="echo" class="primary" hidden>Ouvir e repetir</button>
       <button id="sing" class="primary">Cantar</button>
     </div>
     <button id="stop" hidden>Parar</button>
@@ -120,6 +122,7 @@
   <label>Volume da minha voz <input id="vol-me" type="range" min="0" max="1" step="0.05"></label>
   <label>Volume das outras vozes <input id="vol-others" type="range" min="0" max="1" step="0.05"></label>
   <label class="check"><input id="any-octave" type="checkbox"> Aceitar a nota cantada em outra oitava</label>
+  <label class="check"><input id="beat-light" type="checkbox"> Sem fone: marcar a batida só com a luz, sem som</label>
   <details>
     <summary>Teste do aparelho</summary>
     <label class="check"><input id="show-diag" type="checkbox"> Mostrar medições durante o treino</label>
@@ -135,6 +138,7 @@
   <h2>Coloque o fone de ouvido</h2>
   <p>Sem o fone, o celular ouve a própria música e não consegue avaliar a sua voz. O fone com fio funciona melhor.</p>
   <button class="primary" id="phones-ok">Estou com o fone</button>
+  <button id="phones-none">Estou sem fone</button>
   <button data-close>Agora não</button>
 </dialog>
 

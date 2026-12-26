@@ -88,6 +88,27 @@ export class Session {
     }
   }
 
+  /** Batida enquanto se canta sem fone: um "tec" de ruído, sem altura, para o detector não tomá-lo por uma nota. */
+  tick(out, time) {
+    const { ctx } = this;
+    if (!this.noise) {
+      this.noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.05), ctx.sampleRate);
+      const d = this.noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.008));
+    }
+    const src = ctx.createBufferSource();
+    const band = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    src.buffer = this.noise;
+    band.type = 'bandpass';
+    band.frequency.value = 2600;
+    band.Q.value = 0.8;
+    g.gain.value = 0.9;
+    src.connect(band).connect(g).connect(out);
+    src.start(time);
+    this.nodes.push(src);
+  }
+
   /** Sininho de acerto. */
   chime(time) {
     for (const [i, hz] of [1047, 1568].entries()) {
@@ -105,11 +126,14 @@ export class Session {
     }
   }
 
-  /** Agenda tudo de uma vez. t0 = instante (do relógio de áudio) em que o tempo `from` soa. */
-  play(song, { voiceId, from, to, bpm, volMe, volOthers, countBeats, cue }) {
+  /**
+   * Agenda tudo de uma vez. t0 = instante (do relógio de áudio) em que o tempo `from` soa.
+   * lead = batidas da contagem; cue = volume da nota inicial; ticks = batidas durante o canto; notes: false = nenhuma voz soa.
+   */
+  play(song, { voiceId, from, to, bpm, volMe, volOthers, lead = [], cue = 0, ticks = [], notes = true }) {
     const { ctx } = this;
     const sec = 60 / bpm;
-    const t0 = ctx.currentTime + 0.25 + countBeats * sec;
+    const t0 = ctx.currentTime + 0.25 + (from - (lead[0] ?? from)) * sec;
     const limiter = ctx.createDynamicsCompressor();
     limiter.connect(ctx.destination);
     this.me = ctx.createGain();
@@ -119,7 +143,7 @@ export class Session {
     this.volumes(volMe, volOthers);
     const note = (out, midi, start, dur, level) => this.tone(out, [[midi, dur]], start, level);
 
-    for (const v of song.voices) {
+    for (const v of notes ? song.voices : []) {
       const mine = v.id === voiceId;
       let out = mine ? this.me : this.others;
       if (!mine && ctx.createStereoPanner) {
@@ -131,10 +155,12 @@ export class Session {
       for (const n of v.notes) if (n.beat >= from && n.beat < to) note(out, n.midi, t0 + (n.beat - from) * sec, n.dur * sec, mine ? .3 : .16);
     }
     // Contagem com batidas secas. Para cantar, a nota inicial soa uma vez, suave, para a pessoa entrar no tom.
-    for (let i = 0; i < countBeats; i++) this.click(limiter, t0 - (countBeats - i) * sec, i === 0);
+    const at = (b) => t0 + (b - from) * sec;
+    lead.forEach((b, i) => this.click(limiter, at(b), i === 0));
+    for (const b of ticks) this.tick(limiter, at(b));
     if (cue) {
       const first = song.voices.find((v) => v.id === voiceId).notes.find((n) => n.beat >= from);
-      if (first) note(limiter, first.midi, t0 - countBeats * sec + 0.08, sec * 1.7, 0.13);
+      if (first) note(limiter, first.midi, at(lead[0]) + 0.08, sec * 1.7, cue);
     }
     return t0;
   }
