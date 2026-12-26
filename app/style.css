@@ -126,6 +126,7 @@ input[type=text], input[type=number] { font: inherit; color: var(--text); backgr
 #i-phrases { margin: 0; padding-left: 32px; }
 button:disabled { opacity: .5; cursor: default; }
 #home header button { margin-top: 16px; }
+#home header .text { float: right; margin: -12px -8px 0 8px; }
 
 #home .choices + .choices { margin-top: -4px; }
 #group { gap: 16px; overflow-y: auto; }

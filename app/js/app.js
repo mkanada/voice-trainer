@@ -538,7 +538,8 @@ $('phones-none').onclick = () => { prefs.noPhones = true; save(); $('phones').cl
 $('again').onclick = () => { $('result').close(); start(lastMode); };
 $('phones-ok').onclick = () => { prefs.phonesOk = true; save(); $('phones').close(); start('sing'); };
 $('phrase').onchange = drawIdle;
-$('open-settings').onclick = () => { stop(); showFormats(); fillSettings(); $('settings').showModal(); };
+const openSettings = () => { stop(); showFormats(); fillSettings(); $('settings').showModal(); };
+$('open-settings').onclick = $('home-settings').onclick = openSettings;
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); endPreview(); ensemble.stop(); songs.stop(); trainer.interrupt(); } });
 const ensemble = createEnsemble({
