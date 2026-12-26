@@ -1,23 +1,38 @@
-# Central de gravações (planejada, não construída)
+# Central de gravações
 
-Permite que cada integrante mande a sua voz e ouça o conjunto com a voz dos outros.
+Cada integrante manda a sua voz e ouve o conjunto com a voz dos outros. Primeira versão: quarteto, até 12 pessoas por grupo.
 
-## Situação
-- Etapa 1, **gravações só no aparelho**: pronta e publicada. Falta o teste com voz humana.
-- Etapa 2, **central**: aguarda a ativação do R2 no painel da Cloudflare, que só o dono da conta pode fazer.
+## Uso
+1. O regente abre o **link de regente**, cria o grupo e toca em "Convidar pessoas".
+2. O cantor abre o convite e informa só o nome. Sem senha.
+3. Depois de cantar a música inteira, ouve a gravação e toca em **Enviar para o grupo**. Abaixo de 80% de acerto, o app avisa e a pessoa escolhe.
+4. Em "Ouvir o conjunto", cada gravação tem o seu volume. O som do app completa as vozes que faltam.
+5. Música importada: o regente toca em "Mandar para o grupo", na lista de músicas, e ela aparece para todos.
 
-## Uso previsto
-1. O regente cria o grupo e manda um **link de convite**. O cantor informa nome e voz, sem senha.
-2. Ele canta e ouve a própria gravação. Se o acerto ficar abaixo de 80%, escolhe se envia ou não.
-3. Todos do grupo podem ouvir a gravação de cada um. Em "Ouvir o conjunto", cada pessoa tem o seu volume e pode ficar sem som. O som do app completa as vozes que faltam.
+## Quem pode o quê
+| Ação | Cantor | Regente |
+|---|---|---|
+| Ouvir as gravações de todos | sim | sim |
+| Apagar ou acertar o tempo de uma gravação | só a sua | qualquer uma |
+| Mandar ou tirar músicas | não | sim |
+| Tirar pessoas, trocar o convite, apagar o grupo | não | sim |
 
-## Construção prevista
-- **R2** privado para os áudios e **D1** (banco de dados) para grupos, integrantes e registro das gravações.
-- Envio e leitura só com o convite do grupo; limite de tamanho por gravação.
-- Cada um apaga a própria gravação; o regente pode apagar qualquer uma.
-- A mistura continua no aparelho, com o ajuste de tempo de cada gravação.
+Sair do grupo, ou ser tirado, apaga as gravações da pessoa. Apagar o grupo apaga tudo.
+
+## Como é feita
+- `server/api.js`, no mesmo endereço do app, em `/api/`. Áudios no R2 (privado); grupos, integrantes, músicas e registro das gravações no D1 (`migrations/`).
+- Convite e acesso são códigos sorteados; o banco guarda só o resumo (hash) deles. O convite vai depois do `#` do link, que o navegador não manda ao servidor.
+- Criar grupo exige o segredo `REGENTE_KEY`. Para trocar: `npx wrangler secret put REGENTE_KEY`. O link é `https://…/#regente=CHAVE`.
+- A mistura é feita no celular. Os áudios baixados ficam guardados e tocam sem internet.
+- Mudou o banco? Crie outro arquivo em `migrations/` e rode `npx wrangler d1 migrations apply DB --remote` antes de publicar.
+- `npm start` serve só o app. Para usar a central no computador: `npx wrangler d1 migrations apply DB --local` e `npx wrangler dev --var REGENTE_KEY:teste`.
+
+## Limites
+12 MB por gravação (cerca de 8 minutos), 100 músicas por grupo, 20 grupos e 9 GB no total, para não passar dos 10 GB grátis do R2.
 
 ## Cuidados
-- **Sincronia:** cada celular atrasa de um jeito, e 50 ms já soam desencontrados. No teste simulado o erro ficou em até 10 ms; aparelhos reais podem variar mais.
-- **Privacidade:** a voz passa a sair do aparelho. Se houver menores no grupo, combinar com os responsáveis.
-- Uma gravação por voz não basta: num coral, várias pessoas cantam a mesma voz.
+- **Quem tem o convite entra.** Se o link vazar, o regente troca e tira quem não é do grupo.
+- **Aparelho novo ou dados apagados:** a pessoa entra de novo pelo convite, como outra pessoa, e o regente tira a antiga. Se for o regente quem perder o acesso, hoje só dá para resolver direto no banco.
+- **iPhone:** o app instalado não enxerga o que foi feito no Safari. Instale primeiro e cole o convite em "Meu grupo".
+- **Sincronia:** no teste simulado, com atrasos de 50 e 200 ms, o erro ficou em até 20 ms. Aparelhos reais podem variar mais.
+- **Privacidade:** se houver menores no grupo, combinar com os responsáveis.

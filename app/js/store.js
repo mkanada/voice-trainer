@@ -1,9 +1,10 @@
 // Guardado só neste aparelho (IndexedDB): gravações, uma por voz de cada música, e músicas importadas.
 const open = () => new Promise((ok, fail) => {
-  const r = indexedDB.open('treino', 2);
+  const r = indexedDB.open('treino', 3);
   r.onupgradeneeded = ({ oldVersion }) => {
     if (oldVersion < 1) r.result.createObjectStore('takes', { keyPath: ['song', 'voice'] });
     if (oldVersion < 2) r.result.createObjectStore('songs', { keyPath: 'id' });
+    if (oldVersion < 3) r.result.createObjectStore('audio', { keyPath: 'id' }); // baixadas do grupo
   };
   r.onsuccess = () => ok(r.result);
   r.onerror = () => fail(r.error);
@@ -29,3 +30,6 @@ export const listTakes = async (song) => (await run('takes', 'readonly', (s) => 
 export const saveSong = (song) => { keep(); return run('songs', 'readwrite', (s) => s.put(song)); };
 export const deleteSong = (id) => run('songs', 'readwrite', (s) => s.delete(id));
 export const listSongs = async () => (await run('songs', 'readonly', (s) => s.getAll())).sort((a, b) => a.title.localeCompare(b.title));
+export const saveAudio = (audio) => run('audio', 'readwrite', (s) => s.put(audio));
+export const deleteAudio = (id) => run('audio', 'readwrite', (s) => s.delete(id));
+export const listAudio = () => run('audio', 'readonly', (s) => s.getAll());

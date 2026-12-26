@@ -1,6 +1,6 @@
 # Como funciona
 
-App estático em `app/`, em JavaScript puro, sem etapa de compilação e sem dependências. Os arquivos marcados com ● não usam tela nem som e são cobertos por `npm test`.
+App em `app/`, em JavaScript puro, sem etapa de compilação e sem dependências. A central de gravações, em `server/api.js`, está descrita em [central.md](central.md). Os arquivos marcados com ● não usam tela nem som e são cobertos por `npm test`.
 
 | Arquivo | Função |
 |---|---|
@@ -15,8 +15,11 @@ App estático em `app/`, em JavaScript puro, sem etapa de compilação e sem dep
 | `js/recording.js` ● | gravação alinhada ao relógio de áudio |
 | `js/store.js` | gravações e músicas importadas, no aparelho (IndexedDB) |
 | `js/musicxml.js` ● | lê MusicXML e monta a música |
+| `js/stanzas.js` ● | pausa entre as estrofes |
 | `js/songs.js` | telas "Músicas" e "Conferir a música" |
 | `js/ensemble.js` | tela "Ouvir o conjunto" |
+| `js/group.js` | grupo: entrar, sincronizar, enviar e baixar; tela "Meu grupo" |
+| `js/codec.js` ● | compressão da voz para o envio |
 | `js/pwa.js` | botão de instalar e atualização automática |
 | `sw.js` | guarda cada versão inteira no aparelho, para abrir sem internet |
 
@@ -35,7 +38,7 @@ Algoritmo YIN, de 65 a 1100 Hz, cerca de 47 medidas por segundo. Os testes exige
 - Cada nota fica `ok`, `baixo`, `alto` ou `mudo`. A porcentagem é ponderada pela duração.
 
 ## Atraso e sincronia
-O instante de cada amostra vem do relógio de áudio. Descontam-se o atraso informado pelo aparelho e o ajuste manual. Depois do treino, `estimateDelay` procura o deslocamento que melhor encaixa a voz na música; nas gravações, isso vira o ajuste inicial de "Acertar o tempo". Um atraso constante do próprio cantor é indistinguível do atraso do aparelho e também é corrigido.
+O instante de cada amostra vem do relógio de áudio. Descontam-se o atraso informado pelo aparelho e o ajuste manual. Depois do treino, `estimateDelay` procura o deslocamento que melhor encaixa a voz na música; nas gravações, isso vira o ajuste inicial de "Acertar o tempo". Voz que quase não muda de nota não dá para medir: usa-se a última medida do aparelho. Um atraso constante do próprio cantor é indistinguível do atraso do aparelho e também é corrigido.
 
 ## Lições
 São 21, em cinco grupos. A primeira descobre a altura confortável da pessoa, base de todas as outras.
@@ -59,12 +62,13 @@ Depois de uns 9 segundos tentando, o app toca um som que sai da nota da pessoa e
 {
   "format": 1, "id": "noite-feliz", "title": "Noite Feliz", "credit": "…",
   "bpm": 88, "beatsPerBar": 3,
+  "gap": 2, "stanzas": [38, 76],
   "phrases": [{ "from": 0, "to": 12 }],
   "voices": [{ "id": "soprano", "name": "Soprano", "hint": "…",
     "notes": [{ "beat": 0, "dur": 1.5, "midi": 65, "text": "Noi-" }] }]
 }
 ```
-`beat` e `dur` são em tempos. No texto, `-` no fim indica que a palavra continua, e `~` que a sílaba anterior segue em outra nota.
+`beat` e `dur` são em tempos. `stanzas` diz onde começa cada estrofe a partir da segunda, e `gap`, a pausa em tempos já incluída antes delas (`js/stanzas.js`); os dois são opcionais. Mudar a pausa muda o `id`, porque as gravações antigas deixam de encaixar. No texto, `-` no fim indica que a palavra continua, e `~` que a sílaba anterior segue em outra nota.
 
 ## Importação de MusicXML
 Aceita `.musicxml`, `.xml` e `.mxl`. O arquivo do MuseScore (`.mscz`) tem de ser exportado antes.
@@ -82,5 +86,5 @@ Conferido em 22/12/2026 com 600 hinos que não podem ser distribuídos: todos fo
 ## Limites conhecidos
 - **Fone** é necessário para treinar a música e gravar; com fio funciona melhor. Com Bluetooth, o celular pode cair para o "modo chamada".
 - O app para quando sai do primeiro plano.
-- Limpar os dados do navegador apaga gravações e progresso.
+- Limpar os dados do navegador apaga gravações, progresso e a entrada no grupo.
 - O link publicado é público; só foi pedido aos buscadores que não o mostrem.

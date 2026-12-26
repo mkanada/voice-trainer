@@ -1,14 +1,16 @@
 // Telas "Músicas" e "Conferir a música": escolher, importar de MusicXML e apagar.
 import { Session } from './audio.js';
 import { ScoreError, buildSong, openScore, readScore } from './musicxml.js';
+import { GAPS, findStanzas, gapId, gapName, withGap } from './stanzas.js';
 import { deleteSong, listSongs, listTakes, deleteTake, saveSong } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const NAMES = ['Soprano', 'Soprano 1', 'Soprano 2', 'Mezzo-soprano', 'Contralto', 'Contralto 1', 'Contralto 2', 'Tenor', 'Tenor 1', 'Tenor 2', 'Barítono', 'Baixo', 'Baixo 1', 'Baixo 2', 'Melodia'];
 const MAX_BYTES = 20e6;
+const gapOptions = () => GAPS.map((g) => new Option(gapName(g), g));
 
-export function createSongs({ builtIn, current, choose, goHome, explain, phraseText }) {
+export function createSongs({ group, builtIn, current, choose, goHome, explain, phraseText }) {
   let score = null;
   let run = null; // prévia tocando: { session, button, label }
 
@@ -17,12 +19,29 @@ export function createSongs({ builtIn, current, choose, goHome, explain, phraseT
     stop();
     $('home').hidden = $('import').hidden = true;
     $('songs').hidden = false;
+    $('song-where').textContent = group.data?.leader ? 'A música fica só neste aparelho até você mandá-la para o grupo.' : 'A música fica só neste aparelho.';
     let mine = [];
     try { mine = await listSongs(); } catch (e) { console.warn(e); }
     $('song-list').replaceChildren(...[...builtIn, ...mine].map((s) => {
       const open = el('button', { className: s.id === current().id ? 'last' : '', onclick: () => { $('songs').hidden = true; choose(s); } },
         el('span', {}, s.title, el('small', { textContent: s.voices.map((v) => v.name).join(', ') })));
       if (builtIn.includes(s)) return open;
+      const inGroup = group.inGroup(s.id);
+      if (inGroup) open.querySelector('small').append(' · no grupo');
+      const actions = el('div', { className: 'actions' });
+      if (group.data?.leader) {
+        const share = el('button', { className: 'text', textContent: inGroup ? 'Tirar do grupo' : 'Mandar para o grupo' });
+        share.onclick = async () => {
+          if (inGroup && share.dataset.sure !== '1') { share.dataset.sure = '1'; share.textContent = 'Tirar e apagar as gravações do grupo?'; return; }
+          share.disabled = true;
+          $('song-error').textContent = '';
+          try { await (inGroup ? group.unshareSong(s.id) : group.shareSong(s)); } catch (e) { $('song-error').textContent = e.message; }
+          show();
+        };
+        actions.append(share);
+      }
+      const pause = !s.fromGroup && findStanzas(s).length ? pauseRow(s) : '';
+      if (inGroup) return el('div', { className: 'song shared' }, open, pause, actions);
       const del = el('button', { className: 'text', textContent: 'Apagar', ariaLabel: `Apagar ${s.title}` });
       del.onclick = async () => {
         if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'Apagar também as gravações?'; return; }
@@ -33,8 +52,43 @@ export function createSongs({ builtIn, current, choose, goHome, explain, phraseT
         if (s.id === current().id) choose(builtIn[0], true);
         show();
       };
-      return el('div', { className: 'song' }, open, del);
+      actions.append(del);
+      return el('div', { className: 'song shared' }, open, pause, actions);
     }));
+  }
+  /** Escolha da pausa entre as estrofes de uma música já guardada. */
+  function pauseRow(s) {
+    const pick = el('select', { ariaLabel: `Pausa entre as estrofes de ${s.title}` }, ...gapOptions());
+    const box = el('div', { className: 'pause' }, el('label', { className: 'field' }, 'Pausa entre estrofes', pick));
+    pick.value = s.gap ?? 0;
+    pick.onchange = async () => {
+      box.querySelector('.confirm')?.remove();
+      const gap = Number(pick.value);
+      if (gap === (s.gap ?? 0)) return;
+      const apply = async () => {
+        pick.disabled = true;
+        $('song-error').textContent = '';
+        try { await changeGap(s, gap); } catch (e) { $('song-error').textContent = `A pausa não foi mudada: ${e.message}`; }
+        show();
+      };
+      const n = (await listTakes(s.id).catch(() => [])).length + group.takesOf(s.id).length;
+      if (!n) { apply(); return; }
+      const yes = el('button', { textContent: 'Mudar e apagar as gravações', onclick: () => { yes.disabled = true; apply(); } });
+      const no = el('button', { textContent: 'Deixar como está', onclick: show });
+      box.append(el('div', { className: 'confirm' }, el('p', { className: 'soft', textContent: `As gravações desta música${group.takesOf(s.id).length ? ', inclusive as do grupo,' : ''} foram feitas com a pausa antiga e não vão encaixar.` }), yes, no));
+    };
+    return box;
+  }
+  async function changeGap(old, gap) {
+    const next = { ...withGap(old, gap), id: gapId(old.id, gap) };
+    await saveSong(next);
+    if (group.inGroup(old.id)) {
+      try { await group.shareSong(next); } catch (e) { await deleteSong(next.id); throw e; }
+      await group.unshareSong(old.id);
+    }
+    for (const t of await listTakes(old.id)) await deleteTake(old.id, t.voice);
+    await deleteSong(old.id);
+    if (old.id === current().id) choose(next, true);
   }
 
   // ---------- importar ----------
@@ -61,6 +115,9 @@ export function createSongs({ builtIn, current, choose, goHome, explain, phraseT
     $('i-credit').value = score.credit;
     $('i-bpm').value = score.bpm;
     $('i-rights').textContent = score.rights;
+    $('i-gap-row').hidden = !score.steps.some((s) => s.stanza);
+    $('i-gap').replaceChildren(...gapOptions());
+    $('i-gap').value = 2;
     $('i-warnings').replaceChildren(...score.warnings.map((w) => el('li', { textContent: w })));
     $('i-voices').replaceChildren(...score.lines.map((line, i) => {
       const names = !line.name || NAMES.includes(line.name) ? NAMES : [line.name, ...NAMES];
@@ -76,7 +133,7 @@ export function createSongs({ builtIn, current, choose, goHome, explain, phraseT
   }
   const chosen = () => score.lines.filter((l) => l.name);
   const make = (lines) => buildSong(score, {
-    id: `minha-${Date.now().toString(36)}`, title: $('i-title').value.trim(), credit: $('i-credit').value.trim(), bpm: Number($('i-bpm').value),
+    id: `minha-${Date.now().toString(36)}`, title: $('i-title').value.trim(), credit: $('i-credit').value.trim(), bpm: Number($('i-bpm').value), gap: Number($('i-gap').value),
     voices: lines.map((line, i) => ({ line, name: line.name || `voz ${i}` })),
   });
   function refresh() {
@@ -94,7 +151,7 @@ export function createSongs({ builtIn, current, choose, goHome, explain, phraseT
     const lead = song.voices.reduce((a, b) => (b.notes.filter((n) => n.text !== '~').length > a.notes.filter((n) => n.text !== '~').length ? b : a));
     $('i-phrases').replaceChildren(...song.phrases.map((p, i) => el('li', { textContent: phraseText(p, lead.notes) || `Trecho ${i + 1}` })));
   }
-  $('i-title').oninput = $('i-bpm').oninput = () => { stop(); refresh(); };
+  $('i-title').oninput = $('i-bpm').oninput = $('i-gap').oninput = () => { stop(); refresh(); };
 
   async function play(button, lines) {
     const same = run?.button === button;

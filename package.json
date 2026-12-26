@@ -9,6 +9,7 @@
     "musica": "node tools/make-noite-feliz.mjs",
     "test": "node --test test/*.test.mjs",
     "versao": "node tools/versao.mjs",
+    "test:central": "node test/central.mjs",
     "publicar": "npm test && npm run versao && npx --yes wrangler@4 deploy"
   }
 }

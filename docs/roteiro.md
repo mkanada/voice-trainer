@@ -18,10 +18,13 @@
 Até aqui, os testes no navegador usaram um cantor simulado. Os scripts desses testes não estão no repositório; `npm test` cobre as regras puras.
 
 ## Próximos passos
-1. [ ] Ativar o R2 (dono da conta)
+1. [x] Ativar o R2 (25/12/2026)
 2. [x] Decidir quem ouve as gravações individuais
-3. [ ] Construir a [central](central.md)
+3. [x] Construir a [central](central.md), para quarteto
+4. [ ] Testar o grupo com pessoas e celulares reais
 
 ## Depois: lado do regente
-- [ ] Distribuir músicas ao grupo e acompanhar o progresso
+- [x] Distribuir músicas ao grupo
+- [ ] Acompanhar o progresso de cada um
+- [ ] Coral: muitas pessoas na mesma voz, com mistura por naipe
 - [ ] Avaliar leitura de partitura em PDF ou foto (erra e exige revisão)

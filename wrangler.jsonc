@@ -1,8 +1,12 @@
 {
-  // Só arquivos estáticos: a pasta app/ inteira, sem código no servidor.
+  // A pasta app/ é servida como está; só /api/ passa pelo código da central (server/api.js).
   "name": "treino-de-vozes",
+  "main": "server/api.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  "assets": { "directory": "./app" }
+  "assets": { "directory": "./app", "run_worker_first": ["/api/*"] },
+  "r2_buckets": [{ "binding": "AUDIO", "bucket_name": "treino-de-vozes-gravacoes" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "treino-de-vozes", "database_id": "edf343d1-88f9-49ca-80c4-f1efb2ff0984", "migrations_dir": "migrations" }]
+  // Segredo REGENTE_KEY: só quem tem a chave cria grupos. Veja docs/central.md.
 }

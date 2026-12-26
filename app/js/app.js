@@ -1,6 +1,7 @@
 import { applyUpdate, startUpdates } from './pwa.js';
 import { Session } from './audio.js';
 import { Roll } from './roll.js';
+import { createGroup } from './group.js';
 import { createEnsemble } from './ensemble.js';
 import { Take, autoGain, songStart } from './recording.js';
 import { createSongs } from './songs.js';
@@ -11,7 +12,7 @@ import { TOLERANCE, pitchDiff, median, verdict, scoreNotes, percentOk, mainProbl
 const $ = (id) => document.getElementById(id);
 const COUNT = 3;
 
-const defaults = { song: null, voice: null, speed: 1, level: 'normal', volMe: 0.7, volOthers: 0.4, withOthers: false, anyOctave: true, diag: false, delay: 0, phonesOk: false, base: null, lessons: [] };
+const defaults = { song: null, voice: null, speed: 1, level: 'normal', volMe: 0.7, volOthers: 0.4, withOthers: false, anyOctave: true, diag: false, delay: 0, measured: null, phonesOk: false, base: null, lessons: [] };
 let prefs = { ...defaults };
 try { prefs = { ...defaults, ...JSON.parse(localStorage.getItem('prefs')) }; } catch { /* primeira vez ou sem armazenamento */ }
 const save = () => { try { localStorage.setItem('prefs', JSON.stringify(prefs)); } catch { /* segue sem guardar */ } };
@@ -21,6 +22,11 @@ let song = builtIn[0];
 if (prefs.song && prefs.song !== song.id) {
   try { song = (await listSongs()).find((s) => s.id === prefs.song) ?? song; } catch (e) { console.warn(e); }
 }
+const group = createGroup({
+  builtIn, goHome: () => showHome(),
+  // Uma música do grupo pode ter saído enquanto estava escolhida.
+  onSongs: async () => { if (!builtIn.includes(song) && !(await listSongs()).some((s) => s.id === song.id) && !run) chooseSong(builtIn[0], $('home').hidden); },
+});
 const roll = new Roll($('roll'));
 let voice = null;
 let run = null;        // treino em andamento
@@ -42,9 +48,21 @@ function showHome() {
   $('practice').hidden = true;
   $('home').hidden = false;
   for (const b of $('voices').children) b.classList.toggle('last', b.dataset.id === prefs.voice);
+  paintGroup();
+  group.refresh().then(paintGroup).catch(() => { /* sem internet: vale a última lista */ });
+  applyUpdate();
+}
+function paintGroup() {
+  const g = group.data;
+  $('group-name').firstChild.textContent = g?.name ?? 'Meu grupo';
+  $('group-tip').textContent = g ? `${g.members.length === 1 ? '1 integrante' : `${g.members.length} integrantes`}` : 'Entre com o convite do regente';
+  if (group.inGroup(song.id)) {
+    const n = new Set(group.takesOf(song.id).map((t) => t.voice)).size;
+    $('ensemble-count').textContent = n ? `${n} de ${song.voices.length} vozes no grupo` : 'Ninguém do grupo gravou esta música ainda';
+    return;
+  }
   listTakes(song.id).then((t) => { $('ensemble-count').textContent = t.length ? `${t.length} de ${song.voices.length} vozes gravadas` : 'Grave cada voz e ouça todas juntas'; })
     .catch(() => { $('ensemble-count').textContent = 'Este navegador não deixou guardar gravações'; });
-  applyUpdate();
 }
 function showPractice(id) {
   voice = song.voices.find((v) => v.id === id);
@@ -264,17 +282,27 @@ async function offerTake(r, est, pct) {
   endPreview();
   fresh = null;
   const silent = !r.frames.some((f) => f.midi !== null);
+  const send = group.inGroup(song.id);
   $('r-rec').hidden = silent;
   $('r-hear').parentElement.hidden = !r.take;
   $('r-save').disabled = false;
-  $('r-save').textContent = 'Guardar no conjunto';
-  $('r-rec-note').textContent = r.take ? '' : 'Para guardar no conjunto, cante a música inteira na velocidade normal.';
+  $('r-save').textContent = send ? 'Enviar para o grupo' : 'Guardar no conjunto';
+  $('r-rec-note').textContent = !r.take ? 'Para juntar com as outras vozes, cante a música inteira na velocidade normal.'
+    : send && pct < 80 ? `Ficou em ${pct}%. Você escolhe: enviar assim mesmo ou cantar de novo.`
+    : group.data && !send ? 'Esta música não está no grupo, então a gravação fica só neste aparelho.' : '';
   if (!r.take || silent) return;
   const { pcm, rate } = r.take;
   // O que sobrar de atraso depois da compensação do aparelho é acertado aqui, medido pela própria voz.
-  const nudge = est !== null && Math.abs(est) <= 0.3 ? est : 0;
+  // Voz que quase não muda de nota não dá para medir: vale a última medida deste aparelho.
+  const extra = prefs.delay / 1000;
+  if (est !== null && Math.abs(est) <= 0.3) { prefs.measured = est + extra; save(); }
+  const nudge = prefs.measured === null ? 0 : Math.max(-0.3, Math.min(0.3, prefs.measured - extra));
   const mine = { song: song.id, voice: voice.id, rate, pcm, delay: r.delay ?? 0, nudge, gain: autoGain(pcm, rate), percent: pct, date: Date.now() };
   fresh = mine;
+  if (send) {
+    if (group.takesOf(song.id).some((t) => t.mine && t.voice === mine.voice)) $('r-save').textContent = 'Trocar a do grupo';
+    return;
+  }
   try {
     if ((await listTakes(song.id)).some((t) => t.voice === mine.voice) && fresh === mine && !$('r-save').disabled) $('r-save').textContent = 'Trocar a gravação guardada';
   } catch { /* o erro aparece ao guardar */ }
@@ -290,15 +318,26 @@ $('r-hear').onclick = async () => {
   setTimeout(() => { if (preview === s) endPreview(); }, (fresh.pcm.length / fresh.rate - songStart(fresh) + 0.3) * 1000);
 };
 $('r-save').onclick = async () => {
-  $('r-save').disabled = true;
-  try {
-    await saveTake(fresh);
-    $('r-save').textContent = 'Guardada ✓';
-    $('r-rec-note').textContent = 'Ficou só neste aparelho. Ouça com as outras em “Ouvir o conjunto”, na tela inicial.';
-  } catch (e) {
-    $('r-save').disabled = false;
-    $('r-rec-note').textContent = e.name === 'QuotaExceededError' ? 'Não há espaço livre no aparelho para guardar.' : `Não deu para guardar: ${e.message}`;
+  const take = fresh;
+  const send = group.inGroup(take.song);
+  const label = $('r-save').textContent;
+  const paint = (text, note, again = false) => {
+    if (fresh !== take) return; // já é outra gravação na tela
+    $('r-save').textContent = text;
+    $('r-rec-note').textContent = note;
+    $('r-save').disabled = !again;
+  };
+  paint(send ? 'Enviando…' : 'Guardando…', '');
+  let kept = true;
+  try { await saveTake(take); } catch (e) {
+    kept = false;
+    if (!send) { paint(label, e.name === 'QuotaExceededError' ? 'Não há espaço livre no aparelho para guardar.' : `Não deu para guardar: ${e.message}`, true); return; }
   }
+  if (!send) { paint('Guardada ✓', 'Ficou só neste aparelho. Ouça com as outras em “Ouvir o conjunto”, na tela inicial.'); return; }
+  try {
+    await group.send(take);
+    paint('Enviada ✓', 'O grupo já pode ouvir, em “Ouvir o conjunto”, na tela inicial.');
+  } catch (e) { paint('Tentar de novo', `Não foi enviada: ${e.message}${kept ? ' Ela está guardada neste aparelho.' : ''}`, true); }
 };
 $('result').addEventListener('close', endPreview);
 
@@ -382,16 +421,31 @@ $('open-settings').onclick = () => { stop(); showFormats(); fillSettings(); $('s
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); endPreview(); ensemble.stop(); songs.stop(); trainer.interrupt(); } });
 const ensemble = createEnsemble({
-  getSong: () => song, explain, goHome: showHome,
+  group, getSong: () => song, explain, goHome: showHome,
   sing(id) { showPractice(id); $('phrase').value = 'all'; prefs.speed = 1; save(); drawIdle(); singNow(); },
 });
 $('open-ensemble').onclick = () => ensemble.show();
-const songs = createSongs({ builtIn, current: () => song, choose: chooseSong, goHome: showHome, explain, phraseText });
+const songs = createSongs({ group, builtIn, current: () => song, choose: chooseSong, goHome: showHome, explain, phraseText });
 $('open-songs').onclick = songs.show;
 const trainer = createTrainer({ prefs, save, explain, feedback, goHome: showHome });
 $('learn').onclick = trainer.showList;
 
 paintSong();
 showHome();
-window.__treino = { trainer, ensemble, get run() { return run; }, get last() { return last; }, noteAt, beatAt }; // usado pelo teste automático
+window.__treino = { group, trainer, ensemble, get run() { return run; }, get last() { return last; }, noteAt, beatAt }; // usado pelo teste automático
+// Link de convite: some do endereço logo, para não ficar no histórico nem ir junto num print.
+const followLink = () => {
+  if (!location.hash) return;
+  const link = location.hash;
+  history.replaceState(null, '', location.pathname);
+  if (run) return;
+  ensemble.stop();
+  songs.stop();
+  trainer.interrupt();
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  for (const s of document.querySelectorAll('.screen')) s.hidden = true;
+  if (!group.open(link)) showHome();
+};
+addEventListener('hashchange', followLink);
+followLink();
 startUpdates();

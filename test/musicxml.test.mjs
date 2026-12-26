@@ -64,6 +64,10 @@ test('repetição: cada passagem canta a sua estrofe e o coro repete a letra', (
   const m1 = n('C5', 4, 'um', { more: lyric(2, 'dois') });
   const s = readScore(score([['Soprano', m1, n('D5', 4, 'coro') + again, n('E5', 4, 'fim')]]));
   assert.equal(show(build(s).voices[0]), '0:72:um 4:74:coro 8:72:dois 12:74:coro 16:76:fim');
+  assert.deepEqual(build(s).stanzas, [8]);
+  // Só o coro repetido, com a mesma letra, não é outra estrofe; sem letra nenhuma, toda volta conta.
+  assert.deepEqual(build(readScore(score([['Soprano', n('C5', 4, 'um') + again, n('E5', 4, 'fim')]]))).stanzas, []);
+  assert.deepEqual(build(readScore(score([['Soprano', n('C5', 4) + again, n('E5', 4)]]))).stanzas, [4]);
 });
 test('ordem dos compassos: casas, casas em dois lugares, D.C., D.S. e Coda', () => {
   const order = (...m) => playOrder(m).join(' ');

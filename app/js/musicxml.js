@@ -1,5 +1,7 @@
 // Lê partituras MusicXML (.musicxml, .xml ou .mxl) e monta a música no formato do app.
 // Código puro, sem tela nem som. Caminho: openScore → readScore → buildSong.
+import { withGap } from './stanzas.js';
+
 const Q = 10080; // divisões internas de uma semínima: cabem fusas e quiálteras sem erro de arredondamento
 const MAX_STEPS = 3000;
 
@@ -307,17 +309,27 @@ export function readScore(xml) {
     const pass = (times.get(index) ?? 0) + 1;
     times.set(index, pass);
     const here = parts.map((p) => p.measures[index]).filter(Boolean);
-    steps.push({ t: base, jump: step > 0 && order[step - 1] !== index - 1 });
+    const now = { t: base, jump: step > 0 && order[step - 1] !== index - 1, back: step > 0 && index <= order[step - 1], newVerse: false };
+    steps.push(now);
     parts.forEach((p, k) => {
       const m = p.measures[index];
       if (!m) return;
       // Cada passagem canta a sua estrofe; onde só há uma letra (coro), repete a mesma.
       const numbers = new Set(m.notes.flatMap((n) => [...n.lyrics.keys()]));
       const verse = numbers.has(pass) ? pass : Math.min(...numbers);
+      if (pass > 1 && numbers.has(pass)) now.newVerse = true;
       for (const n of m.notes) raw[k].notes.push({ ...n, t: base + n.t, step, text: n.lyrics.get(verse) ?? null });
       for (const r of m.rests) raw[k].rests.push({ ...r, t: base + r.t, step });
     });
     base += Math.max(...here.map((m) => m.len)) || Math.max(...here.map((m) => m.restLen));
+  });
+
+  // Estrofe nova: voltou para trás e vai cantar outra letra. Repetir só o coro não conta.
+  const wordless = !raw.some((r) => r.notes.some((n) => n.text));
+  steps.forEach((s, i) => {
+    if (!s.back) return;
+    const next = steps.findIndex((x, j) => j > i && x.back);
+    s.stanza = wordless || steps.slice(i, next < 0 ? undefined : next).some((x) => x.newVerse);
   });
 
   // Introdução instrumental: compassos inteiros antes da primeira sílaba.
@@ -420,19 +432,20 @@ const beats = (t) => Math.round((t / Q) * 1e4) / 1e4;
 const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** voices: [{ line, name }], na ordem em que aparecem para o cantor. */
-export function buildSong(score, { id, title, credit, bpm, voices }) {
+export function buildSong(score, { id, title, credit, bpm, voices, gap = 0 }) {
   const first = Math.min(...voices.map((v) => v.line.notes[0].t));
   const start = score.steps.findLast((s) => s.t <= first).t; // pula a introdução instrumental
   const end = Math.max(...voices.map((v) => v.line.notes.at(-1)).map((n) => n.t + n.d));
   const cuts = [start, ...phraseCuts(score, voices.map((v) => v.line), start, end), end];
-  return {
+  return withGap({
     format: 1, id, title, credit, bpm, beatsPerBar: score.beatsPerBar,
+    gap: 0, stanzas: score.steps.filter((s) => s.stanza && s.t > start && s.t < end).map((s) => beats(s.t - start)),
     phrases: cuts.slice(1).map((to, i) => ({ from: beats(cuts[i] - start), to: beats(to - start) })),
     voices: voices.map(({ line, name }) => ({
       id: slug(name), name, hint: '',
       notes: line.notes.map((n) => ({ beat: beats(n.t - start), dur: beats(n.d), midi: n.midi, text: n.text ?? '~' })),
     })),
-  };
+  }, gap);
 }
 
 /** Divide em trechos de mais ou menos 12 tempos, de preferência onde se respira. */

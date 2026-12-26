@@ -19,6 +19,10 @@ Registradas em 21/12/2026, na conversa que deu origem ao projeto.
 | Gravações de teste **sem compressão** | Nenhum formato interfere no teste de sincronia |
 | **Cloudflare R2** para a central, ativado sem esperar o teste individual | 10 GB grátis e sem cobrança por download |
 | **Todos do grupo ouvem a gravação individual**; abaixo de 80% de acerto, o cantor escolhe se envia ou não (22/12/2026) | Decisão do Maurício |
+| Central começa por **quarteto** (25/12/2026) | Caminho mais curto para testar; o coral vem depois |
+| Envio sempre com um toque em "Enviar", mesmo acima de 80% de acerto | A voz só sai do aparelho quando a pessoa pede |
+| Compressão própria (**ADPCM**) no envio, em vez de Opus ou MP3 | Igual em todos os navegadores e sem atraso acrescentado; ocupa cerca de 1,4 MB por minuto |
+| **Pausa entre estrofes** ajustável, 2 tempos nas músicas novas; vale para a música, não para cada cantor (25/12/2026) | Sem ela ficava corrido; igual para todos, senão as gravações do grupo não encaixam |
 
 ## Alternativas de armazenamento avaliadas
 Estimativa: cerca de 3 MB por pessoa em uma música de 4 minutos, a 96 kbps. Valores consultados em 21/12/2026.
@@ -39,7 +43,7 @@ Fontes: [R2](https://developers.cloudflare.com/r2/pricing/), [KV](https://develo
 | AAC | depende do aparelho | nativo | há relato de MP4 corrompido no iOS 26 ([bug 299164](https://bugs.webkit.org/show_bug.cgi?id=299164)) |
 | MP3 | só com biblioteca | só com biblioteca | reserva universal |
 
-Proposta: Opus, com MP3 de reserva. Falta confirmar em aparelhos reais (Ajustes → Teste do aparelho mostra o que cada um suporta).
+A primeira versão usa ADPCM (veja acima). Se o tamanho pesar, a proposta é Opus, com MP3 de reserva. Falta confirmar em aparelhos reais (Ajustes → Teste do aparelho mostra o que cada um suporta).
 
 ## Em aberto
 - Como o grupo recebe as músicas hoje (papel, PDF, áudio).

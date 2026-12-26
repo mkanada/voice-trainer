@@ -158,7 +158,7 @@ export class Session {
       const rec = ctx.createGain();
       app.connect(out);
       rec.connect(out);
-      this.levels.set(t.voice.id, { app, rec });
+      this.levels.set(t.key ?? t.voice.id, { app, rec });
       this.mixLevel(t);
       for (const n of t.voice.notes) {
         const at = n.beat * sec - from;
@@ -178,7 +178,7 @@ export class Session {
     return t0;
   }
   mixLevel(t) {
-    const g = this.levels?.get(t.voice.id);
+    const g = this.levels?.get(t.key ?? t.voice.id);
     if (!g) return;
     g.app.gain.value = t.source === 'app' ? t.volume : 0;
     g.rec.gain.value = t.source === 'take' && t.take ? t.volume * t.take.gain : 0;
