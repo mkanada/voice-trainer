@@ -5,6 +5,7 @@ import { createGroup } from './group.js';
 import { createEnsemble } from './ensemble.js';
 import { Take, autoGain, songStart } from './recording.js';
 import { createSongs } from './songs.js';
+import { baseId } from './key.js';
 import { Turns, glow, pulses } from './pulse.js';
 import { listSongs, listTakes, saveTake } from './store.js';
 import { createTrainer } from './trainer.js';
@@ -26,7 +27,12 @@ if (prefs.song && prefs.song !== song.id) {
 const group = createGroup({
   builtIn, current: () => song, goHome: () => showHome(),
   // Uma música do grupo pode ter saído enquanto estava escolhida.
-  onSongs: async () => { if (!builtIn.includes(song) && !(await listSongs()).some((s) => s.id === song.id) && !run) chooseSong(builtIn[0], $('home').hidden);
+  onSongs: async () => {
+    if (!builtIn.includes(song) && !run) {
+      const all = await listSongs();
+      // Se o regente mudou o tom ou a pausa, segue a versão nova.
+      if (!all.some((s) => s.id === song.id)) chooseSong(all.find((s) => baseId(s.id) === baseId(song.id)) ?? builtIn[0], $('home').hidden);
+    }
     if (!$('songs').hidden) songs.show(true);
   },
 });

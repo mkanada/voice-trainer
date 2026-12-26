@@ -1,5 +1,6 @@
-// Telas "Músicas" e "Conferir a música": escolher, importar de MusicXML e apagar.
+// Telas "Músicas" e "Conferir a música": escolher, mudar o tom, importar de MusicXML e apagar.
 import { Session } from './audio.js';
+import { KEYS, keyId, keyName, tooLow, withKey } from './key.js';
 import { ScoreError, buildSong, openScore, readScore } from './musicxml.js';
 import { GAPS, findStanzas, gapId, gapName, withGap } from './stanzas.js';
 import { deleteSong, listSongs, listTakes, deleteTake, saveSong } from './store.js';
@@ -23,10 +24,14 @@ export function createSongs({ group, builtIn, current, choose, goHome, explain, 
     $('song-where').textContent = group.data?.leader ? 'A música que você escolher vai para todo o grupo.' : 'A música fica só neste aparelho.';
     let mine = [];
     try { mine = await listSongs(); } catch (e) { console.warn(e); }
+    const isBuiltIn = (id) => builtIn.some((s) => s.id === id);
     $('song-list').replaceChildren(...[...builtIn, ...mine].map((s) => {
-      const open = el('button', { className: s.id === current().id ? 'last' : '', onclick: () => { $('songs').hidden = true; choose(s); } },
+      const open = el('button', { className: s.id === current().id ? 'last' : '', onclick: () => { stop(); $('songs').hidden = true; choose(s); } },
         el('span', {}, s.title, el('small', { textContent: s.voices.map((v) => v.name).join(', ') })));
-      if (builtIn.includes(s)) return open;
+      if (s.shift) open.querySelector('small').append(` · ${keyName(s.shift)}`);
+      // Quem muda o tom é o regente; sem grupo, quem está usando o aparelho.
+      const key = (group.data ? group.data.leader : !s.fromGroup) ? keyRow(s, [...builtIn, ...mine]) : '';
+      if (builtIn.includes(s)) return key ? el('div', { className: 'song shared' }, open, key) : open;
       const inGroup = group.inGroup(s.id);
       if (inGroup) open.querySelector('small').append(' · no grupo');
       const actions = el('div', { className: 'actions' });
@@ -42,7 +47,7 @@ export function createSongs({ group, builtIn, current, choose, goHome, explain, 
         actions.append(share);
       }
       const pause = !s.fromGroup && findStanzas(s).length ? pauseRow(s) : '';
-      if (inGroup) return el('div', { className: 'song shared' }, open, pause, actions);
+      if (inGroup) return el('div', { className: 'song shared' }, open, key, pause, actions);
       const del = el('button', { className: 'text', textContent: 'Apagar', ariaLabel: `Apagar ${s.title}` });
       del.onclick = async () => {
         if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'Apagar também as gravações?'; return; }
@@ -54,8 +59,44 @@ export function createSongs({ group, builtIn, current, choose, goHome, explain, 
         show();
       };
       actions.append(del);
-      return el('div', { className: 'song shared' }, open, pause, actions);
+      return el('div', { className: 'song shared' }, open, key, pause, actions);
     }));
+
+    /** Escolha do tom. Só vale depois de confirmar, para dar para ouvir antes. */
+    function keyRow(s, all) {
+      const now = s.shift ?? 0;
+      const pick = el('select', { ariaLabel: `Tom de ${s.title}` }, ...KEYS.map((k) => new Option(keyName(k), k)));
+      const box = el('div', { className: 'pause' }, el('label', { className: 'field' }, 'Tom', pick));
+      pick.value = now;
+      pick.onchange = async () => {
+        stop();
+        box.querySelector('.confirm')?.remove();
+        const shift = Number(pick.value);
+        if (shift === now) return;
+        const id = keyId(s.id, shift);
+        // No tom original de uma música do app, volta a própria música do app.
+        const next = builtIn.find((b) => b.id === id) ?? { ...withKey(s, shift), id };
+        const recorded = isBuiltIn(s.id) ? 0 : (await listTakes(s.id).catch(() => [])).length + group.takesOf(s.id).length;
+        if (Number(pick.value) !== shift) return; // já escolheu outro
+        box.querySelector('.confirm')?.remove();
+        const notes = [];
+        if (tooLow(next)) notes.push('Neste tom há notas graves demais para o app ouvir.');
+        if (recorded) notes.push(`As gravações desta música${group.takesOf(s.id).length ? ', inclusive as do grupo,' : ''} foram feitas no outro tom e serão apagadas.`);
+        const hear = el('button', { textContent: 'Ouvir neste tom' });
+        hear.onclick = () => play(hear, next);
+        const yes = el('button', { className: 'primary', textContent: recorded ? 'Mudar e apagar as gravações' : 'Usar este tom' });
+        yes.onclick = async () => {
+          stop();
+          yes.disabled = pick.disabled = true;
+          $('song-error').textContent = '';
+          try { await replace(s, next, all); } catch (e) { $('song-error').textContent = `O tom não foi mudado: ${e.message}`; }
+          show();
+        };
+        const no = el('button', { textContent: 'Deixar como está', onclick: show });
+        box.append(el('div', { className: 'confirm' }, ...notes.map((t) => el('p', { className: 'soft', textContent: t })), hear, yes, no));
+      };
+      return box;
+    }
   }
   /** Escolha da pausa entre as estrofes de uma música já guardada. */
   function pauseRow(s) {
@@ -80,17 +121,25 @@ export function createSongs({ group, builtIn, current, choose, goHome, explain, 
     };
     return box;
   }
-  async function changeGap(old, gap) {
-    const next = { ...withGap(old, gap), id: gapId(old.id, gap) };
-    await saveSong(next);
-    if (group.inGroup(old.id)) {
-      try { await group.shareSong(next); } catch (e) { await deleteSong(next.id); throw e; }
-      await group.unshareSong(old.id);
+  const changeGap = (old, gap) => replace(old, { ...withGap(old, gap), id: gapId(old.id, gap) });
+  /** Troca uma música por outra versão dela (outra pausa ou outro tom). As do app continuam na lista. */
+  async function replace(old, { fromGroup, ...next }, all = []) {
+    const app = (id) => builtIn.some((s) => s.id === id);
+    const chosenNow = old.id === current().id;
+    if (!app(next.id)) {
+      const had = all.some((s) => s.id === next.id);
+      await saveSong(next);
+      if (group.inGroup(old.id)) {
+        try { await group.shareSong(next); } catch (e) { if (!had) await deleteSong(next.id); throw e; }
+      }
+      else if (group.isOut(old.id)) group.keepOut(next.id);
     }
-    else if (group.isOut(old.id)) group.keepOut(next.id);
-    for (const t of await listTakes(old.id)) await deleteTake(old.id, t.voice);
-    await deleteSong(old.id);
-    if (old.id === current().id) choose(next, true);
+    if (!app(old.id)) {
+      if (group.inGroup(old.id)) await group.unshareSong(old.id);
+      for (const t of await listTakes(old.id)) await deleteTake(old.id, t.voice);
+      await deleteSong(old.id);
+    }
+    if (chosenNow) choose(app(next.id) ? builtIn.find((s) => s.id === next.id) : next, true);
   }
 
   // ---------- importar ----------
@@ -127,7 +176,7 @@ export function createSongs({ group, builtIn, current, choose, goHome, explain, 
       pick.value = line.name;
       pick.onchange = () => { line.name = pick.value; refresh(); };
       const hear = el('button', { textContent: 'Ouvir', ariaLabel: `Ouvir a ${i + 1}ª voz` });
-      hear.onclick = () => play(hear, [line]);
+      hear.onclick = () => preview(hear, [line]);
       return el('li', {}, pick, hear);
     }));
     refresh();
@@ -155,15 +204,18 @@ export function createSongs({ group, builtIn, current, choose, goHome, explain, 
   }
   $('i-title').oninput = $('i-bpm').oninput = $('i-gap').oninput = () => { stop(); refresh(); };
 
-  async function play(button, lines) {
+  function preview(button, lines) {
+    if (Number($('i-bpm').value) >= 30) play(button, make(lines));
+    else stop();
+  }
+  async function play(button, song) {
     const same = run?.button === button;
     stop();
-    if (same || !(Number($('i-bpm').value) >= 30)) return;
+    if (same) return;
     const me = run = { session: new Session(), button, label: button.textContent };
     button.textContent = 'Parar';
     try { await me.session.open({ mic: false }); } catch (e) { if (run === me) { stop(); explain(e); } return; }
     if (run !== me) return;
-    const song = make(lines);
     me.session.mix(song, song.voices.map((voice) => ({ voice, take: null, source: 'app', volume: 0.8 })));
     me.timer = setTimeout(stop, ((song.phrases.at(-1).to * 60) / song.bpm + 0.5) * 1000);
   }
@@ -174,7 +226,7 @@ export function createSongs({ group, builtIn, current, choose, goHome, explain, 
     run.button.textContent = run.label;
     run = null;
   }
-  $('i-hear').onclick = () => play($('i-hear'), chosen());
+  $('i-hear').onclick = () => preview($('i-hear'), chosen());
   $('i-save').onclick = async () => {
     stop();
     const song = make(chosen());
@@ -189,6 +241,6 @@ export function createSongs({ group, builtIn, current, choose, goHome, explain, 
     choose(song);
   };
   $('i-back').onclick = show;
-  $('s-back').onclick = () => { $('songs').hidden = true; goHome(); };
+  $('s-back').onclick = () => { stop(); $('songs').hidden = true; goHome(); };
   return { show, stop };
 }

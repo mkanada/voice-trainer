@@ -35,6 +35,7 @@ Pedido do Maurício em 26/12/2026: retomar esta ideia. O celular tentaria apagar
 
 ## Depois: lado do regente
 - [x] Distribuir músicas ao grupo
+- [x] Mudar o tom da música para caber no grupo
 - [ ] Acompanhar o progresso de cada um
 - [ ] Coral: muitas pessoas na mesma voz, com mistura por naipe
 - [ ] Avaliar leitura de partitura em PDF ou foto (erra e exige revisão)

@@ -17,6 +17,7 @@ App em `app/`, em JavaScript puro, sem etapa de compilação e sem dependências
 | `js/store.js` | gravações e músicas importadas, no aparelho (IndexedDB) |
 | `js/musicxml.js` ● | lê MusicXML e monta a música |
 | `js/stanzas.js` ● | pausa entre as estrofes |
+| `js/key.js` ● | tom da música (subir e descer) |
 | `js/songs.js` | telas "Músicas" e "Conferir a música" |
 | `js/ensemble.js` | tela "Ouvir o conjunto" |
 | `js/group.js` | grupo: entrar, sincronizar, enviar e baixar; tela "Meu grupo" |
@@ -76,7 +77,7 @@ Depois de uns 9 segundos tentando, o app toca um som que sai da nota da pessoa e
     "notes": [{ "beat": 0, "dur": 1.5, "midi": 65, "text": "Noi-" }] }]
 }
 ```
-`beat` e `dur` são em tempos. `stanzas` diz onde começa cada estrofe a partir da segunda, e `gap`, a pausa em tempos já incluída antes delas (`js/stanzas.js`); os dois são opcionais. Mudar a pausa muda o `id`, porque as gravações antigas deixam de encaixar. No texto, `-` no fim indica que a palavra continua, e `~` que a sílaba anterior segue em outra nota.
+`beat` e `dur` são em tempos. `stanzas` diz onde começa cada estrofe a partir da segunda, e `gap`, a pausa em tempos já incluída antes delas (`js/stanzas.js`); os dois são opcionais. Mudar a pausa muda o `id`, porque as gravações antigas deixam de encaixar. `shift`, opcional, diz quantos meios tons as notas estão acima (ou abaixo, se negativo) da partitura (`js/key.js`); como a pausa, muda o `id`. No texto, `-` no fim indica que a palavra continua, e `~` que a sílaba anterior segue em outra nota.
 
 `pulse` é opcional: de quantos em quantos tempos cai a batida (1,5 em 6/8) e onde cai a primeira. Sem ele, vale 1 tempo; músicas em 6/8 importadas antes desta opção precisam ser importadas de novo para a batida ficar certa.
 

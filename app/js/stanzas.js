@@ -34,5 +34,8 @@ export function withGap(song, gap) {
   };
 }
 /** Outra pausa é outra música para as gravações: muda o id, e as antigas não se misturam com as novas. */
-export const gapId = (id, gap) => `${id.replace(/-p\d+$/, '')}-p${gap}`;
+export const gapId = (id, gap) => {
+  const key = id.match(/-t-?\d+$/)?.[0] ?? ''; // o tom (key.js) continua no fim
+  return `${id.slice(0, id.length - key.length).replace(/-p\d+$/, '')}-p${gap}${key}`;
+};
 export const gapName = (gap) => (gap === 0 ? 'Sem pausa' : gap === 1 ? '1 tempo' : `${gap} tempos`);
