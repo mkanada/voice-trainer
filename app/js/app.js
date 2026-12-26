@@ -24,9 +24,11 @@ if (prefs.song && prefs.song !== song.id) {
   try { song = (await listSongs()).find((s) => s.id === prefs.song) ?? song; } catch (e) { console.warn(e); }
 }
 const group = createGroup({
-  builtIn, goHome: () => showHome(),
+  builtIn, current: () => song, goHome: () => showHome(),
   // Uma música do grupo pode ter saído enquanto estava escolhida.
-  onSongs: async () => { if (!builtIn.includes(song) && !(await listSongs()).some((s) => s.id === song.id) && !run) chooseSong(builtIn[0], $('home').hidden); },
+  onSongs: async () => { if (!builtIn.includes(song) && !(await listSongs()).some((s) => s.id === song.id) && !run) chooseSong(builtIn[0], $('home').hidden);
+    if (!$('songs').hidden) songs.show(true);
+  },
 });
 const roll = new Roll($('roll'));
 let voice = null;
@@ -50,10 +52,17 @@ function showHome() {
   $('home').hidden = false;
   for (const b of $('voices').children) b.classList.toggle('last', b.dataset.id === prefs.voice);
   paintGroup();
-  group.refresh().then(paintGroup).catch(() => { /* sem internet: vale a última lista */ });
+  lookForNews();
   applyUpdate();
 }
+/** Traz do grupo o que mudou, como uma música nova do regente. Sem internet, vale a última lista. */
+const lookForNews = () => group.refresh().catch(() => {}).then(paintGroup);
+const atRest = () => !document.hidden && !run && !($('home').hidden && $('songs').hidden);
+setInterval(() => { if (atRest()) lookForNews(); }, 60e3);
+document.addEventListener('visibilitychange', () => { if (atRest()) lookForNews(); });
+addEventListener('online', () => { if (atRest()) lookForNews(); });
 function paintGroup() {
+  $('song-group').textContent = group.songNote();
   const g = group.data;
   $('group-name').firstChild.textContent = g?.name ?? 'Meu grupo';
   $('group-tip').textContent = g ? `${g.members.length === 1 ? '1 integrante' : `${g.members.length} integrantes`}` : 'Entre com o convite do regente';
@@ -478,7 +487,9 @@ function chooseSong(next, quiet) {
   prefs.song = song.id;
   save();
   paintSong();
-  if (!quiet) showHome();
+  if (quiet) return;
+  group.keepOut(song.id, false); // escolher de novo é querer a música no grupo
+  showHome();
 }
 const singNow = () => (prefs.phonesOk || prefs.noPhones ? start('sing') : $('phones').showModal());
 $('back').onclick = showHome;

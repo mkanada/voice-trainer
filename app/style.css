@@ -108,7 +108,7 @@ details[open] { display: grid; gap: 12px; }
 #e-time { text-align: center; }
 #r-rec { display: grid; gap: 8px; }
 #r-rec[hidden] { display: none; }
-#r-rec-note:empty, #formats:empty { display: none; }
+#song-group:empty, #r-rec-note:empty, #formats:empty { display: none; }
 
 #songs, #import { gap: 16px; overflow-y: auto; }
 #songs > *, #import > * { flex: none; }

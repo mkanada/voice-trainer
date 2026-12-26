@@ -15,11 +15,12 @@ export function createSongs({ group, builtIn, current, choose, goHome, explain, 
   let run = null; // prévia tocando: { session, button, label }
 
   // ---------- lista ----------
-  async function show() {
+  async function show(quiet) {
+    if (quiet !== true) group.refresh().catch(() => { /* sem internet: vale a última lista */ });
     stop();
     $('home').hidden = $('import').hidden = true;
     $('songs').hidden = false;
-    $('song-where').textContent = group.data?.leader ? 'A música fica só neste aparelho até você mandá-la para o grupo.' : 'A música fica só neste aparelho.';
+    $('song-where').textContent = group.data?.leader ? 'A música que você escolher vai para todo o grupo.' : 'A música fica só neste aparelho.';
     let mine = [];
     try { mine = await listSongs(); } catch (e) { console.warn(e); }
     $('song-list').replaceChildren(...[...builtIn, ...mine].map((s) => {
@@ -86,6 +87,7 @@ export function createSongs({ group, builtIn, current, choose, goHome, explain, 
       try { await group.shareSong(next); } catch (e) { await deleteSong(next.id); throw e; }
       await group.unshareSong(old.id);
     }
+    else if (group.isOut(old.id)) group.keepOut(next.id);
     for (const t of await listTakes(old.id)) await deleteTake(old.id, t.voice);
     await deleteSong(old.id);
     if (old.id === current().id) choose(next, true);

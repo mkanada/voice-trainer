@@ -7,7 +7,9 @@ Cada integrante manda a sua voz e ouve o conjunto com a voz dos outros. Primeira
 2. O cantor abre o convite e informa só o nome. Sem senha.
 3. Depois de cantar a música inteira, ouve a gravação e toca em **Enviar para o grupo**. Abaixo de 80% de acerto, o app avisa e a pessoa escolhe.
 4. Em "Ouvir o conjunto", cada gravação tem o seu volume. O som do app completa as vozes que faltam.
-5. Música importada: o regente toca em "Mandar para o grupo", na lista de músicas, e ela aparece para todos.
+5. **A música que o regente escolhe vai sozinha para o grupo**, também ao importar. Sem internet, vai quando ela voltar; a tela inicial dele mostra a situação. "Mandar para o grupo" serve para enviar sem escolher.
+6. O celular de cada integrante procura músicas novas ao abrir o app, ao voltar para ele e a cada minuto na tela inicial ou na lista de músicas. Elas aparecem em "Trocar de música"; a música que a pessoa está treinando não é trocada.
+7. Música tirada do grupo só volta se o regente a escolher ou mandar de novo.
 
 ## Quem pode o quê
 | Ação | Cantor | Regente |

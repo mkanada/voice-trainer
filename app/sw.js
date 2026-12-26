@@ -1,6 +1,6 @@
 // Cada versão do app fica guardada inteira, separada das outras: abre na hora e sem internet, sem misturar arquivos.
 // Quem procura e aplica a versão nova é o js/pwa.js. As linhas VERSION e FILES são escritas por tools/versao.mjs.
-const VERSION = '77a5a5898a';
+const VERSION = '32feed1ce8';
 const FILES = ["icons/icon-192.png","icons/icon-512.png","icons/icon.svg","./","js/app.js","js/audio.js","js/codec.js","js/ensemble.js","js/group.js","js/lesson.js","js/musicxml.js","js/pitch.js","js/pulse.js","js/pwa.js","js/recording.js","js/roll.js","js/scoring.js","js/songs.js","js/stanzas.js","js/store.js","js/trainer.js","js/worklet.js","manifest.webmanifest","songs/noite-feliz.json","style.css"];
 const CACHE = `treino-${VERSION}`;
 const DEV = location.hostname === 'localhost'; // no desenvolvimento, sempre o arquivo do disco

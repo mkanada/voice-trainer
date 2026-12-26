@@ -17,9 +17,11 @@ function sure(label, question, action) {
   return b;
 }
 
-export function createGroup({ builtIn, goHome, onSongs }) {
+export function createGroup({ builtIn, current, goHome, onSongs }) {
   let creds = read('group');       // { token, member, invite }
   let data = creds ? read('groupData') : null; // última lista recebida; vale sem internet
+  const out = new Set(read('groupOut') ?? []); // músicas que o regente tirou: não voltam sozinhas
+  let shareError = '';
   let pending = null;              // link aberto: { invite } ou { key }
 
   async function api(method, path, { json, body, headers, token = creds?.token } = {}) {
@@ -37,6 +39,8 @@ export function createGroup({ builtIn, goHome, onSongs }) {
     creds = data = null;
     write('group', null);
     write('groupData', null);
+    out.clear();
+    write('groupOut', null);
     for (const a of await listAudio()) await deleteAudio(a.id);
     for (const s of await listSongs()) if (s.fromGroup) await removeSong(s.id);
     onSongs();
@@ -46,8 +50,32 @@ export function createGroup({ builtIn, goHome, onSongs }) {
     await deleteSong(id);
   }
 
-  /** Busca a situação do grupo e deixa as músicas e os áudios guardados iguais aos da central. */
-  async function refresh() {
+  const keepOut = (id, yes = true) => { if (yes) out.add(id); else out.delete(id); write('groupOut', [...out]); };
+  const putSong = ({ fromGroup, ...song }) => api('PUT', `songs/${encodeURIComponent(song.id)}`, { body: JSON.stringify(song) });
+  /** A música que o regente escolheu fica disponível para todos. Se falhar, tenta de novo na próxima atualização. */
+  async function shareChosen() {
+    const song = current();
+    shareError = '';
+    if (!data?.leader || inGroup(song.id) || out.has(song.id)) return false;
+    try { await putSong(song); } catch (e) { shareError = e.message; return false; }
+    if (!data) return false;
+    data.songs.push({ id: song.id, title: song.title });
+    write('groupData', data);
+    return true;
+  }
+  /** Para o regente: como está a música escolhida. Vazio para os outros e para as que já vêm no app. */
+  function songNote() {
+    const { id } = current();
+    if (!data?.leader || builtIn.some((s) => s.id === id)) return '';
+    if (inGroup(id)) return 'No grupo: todos podem treinar esta música.';
+    if (out.has(id)) return 'Só neste aparelho: você tirou esta música do grupo.';
+    return shareError ? `Ainda não chegou ao grupo: ${shareError} O app vai tentar de novo.` : 'Mandando para o grupo…';
+  }
+
+  /** Busca a situação do grupo e deixa as músicas e os áudios guardados iguais aos da central. Uma busca por vez. */
+  let queue = Promise.resolve();
+  const refresh = () => (queue = queue.catch(() => {}).then(update).catch((e) => { shareError = e.message; throw e; }));
+  async function update() {
     if (!creds) return null;
     const mine = creds;
     const fresh = await (await api('GET', 'group')).json();
@@ -57,7 +85,7 @@ export function createGroup({ builtIn, goHome, onSongs }) {
     const live = new Set(data.takes.map((t) => t.id));
     for (const a of await listAudio()) if (!live.has(a.id)) await deleteAudio(a.id);
     const local = await listSongs();
-    let changed = false;
+    let changed = await shareChosen();
     for (const s of local) if (s.fromGroup && !data.songs.some((x) => x.id === s.id)) { await removeSong(s.id); changed = true; }
     for (const s of data.songs) {
       if (local.some((x) => x.id === s.id)) continue;
@@ -89,8 +117,8 @@ export function createGroup({ builtIn, goHome, onSongs }) {
   }
   const nudge = (id, value) => api('PATCH', `takes/${id}`, { json: { nudge: value } });
   const removeTake = async (id) => { await api('DELETE', `takes/${id}`); await refresh(); };
-  const shareSong = async (song) => { const { fromGroup, ...clean } = song; await api('PUT', `songs/${encodeURIComponent(song.id)}`, { body: JSON.stringify(clean) }); await refresh(); };
-  const unshareSong = async (id) => { await api('DELETE', `songs/${encodeURIComponent(id)}`); await refresh(); };
+  const shareSong = async (song) => { await putSong(song); keepOut(song.id, false); await refresh(); };
+  const unshareSong = async (id) => { keepOut(id); await api('DELETE', `songs/${encodeURIComponent(id)}`); await refresh(); };
 
   // ---------- tela ----------
   const problem = (text = '') => { $('g-problem').textContent = text; };
@@ -199,5 +227,5 @@ export function createGroup({ builtIn, goHome, onSongs }) {
   $('g-back').onclick = () => { hide(); goHome(); };
   $('open-group').onclick = show;
 
-  return { open, refresh, send, audio, nudge, removeTake, shareSong, unshareSong, inGroup, takesOf, get data() { return data; } };
+  return { open, refresh, send, audio, nudge, removeTake, shareSong, unshareSong, keepOut, isOut: (id) => out.has(id), songNote, inGroup, takesOf, get data() { return data; } };
 }
