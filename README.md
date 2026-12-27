@@ -22,3 +22,4 @@ A harmonia de "Noite Feliz" foi escrita só para teste.
 
 ## Licença
 [MIT](LICENSE): pode usar, modificar e distribuir, mantendo o aviso de autoria.
+Não valem para ela a soundfont [TimGM6mb](app/sf/TimGM6mb.copyright) (GPL-2) e a biblioteca [SpessaSynth](app/vendor/spessasynth.LICENSE) (Apache-2.0).

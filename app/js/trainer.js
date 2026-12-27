@@ -76,6 +76,7 @@ export function createTrainer({ prefs, save, explain, feedback, goHome }) {
 
   /** Toca um caminho de notas [[midi, segundos, desliza?]] e só volta a escutar depois que o som acabar. */
   function playPath(r, path, wait = 0) {
+    r.session.warm(path.map(([midi, dur]) => [midi, dur]));
     const start = now(r) + 0.15;
     const end = r.session.path(path, start);
     r.play = { path, start: start + r.session.outputDelay, end: end + r.session.outputDelay };

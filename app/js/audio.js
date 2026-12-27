@@ -1,6 +1,7 @@
 // Som: toca as vozes e captura o microfone. Só usa recursos que existem no Chrome e no Safari.
 import { midiToHz, PitchDetector } from './pitch.js';
 import { songStart } from './recording.js';
+import { loadBank, noteBuffer } from './soundfont.js';
 import { gainOf, timbreOf } from './sound.js';
 
 const PAN = { soprano: -0.5, contralto: 0.4, tenor: -0.25, baixo: 0.5 };
@@ -13,11 +14,36 @@ export function setVolume(volume) {
   for (const s of sessions) if (s.master) s.master.gain.value = gainOf(volume);
 }
 
+/** Divide o caminho em toques: cada um é uma nota atacada e o que desliza a partir dela. */
+export function strokes(path) {
+  const list = [];
+  let previous = path[0][0];
+  for (const part of path) {
+    const [midi, , slide] = part;
+    if (!slide || !list.length) {
+      const base = slide ? previous : midi;
+      list.push({ midi: base, from: base, parts: [], rate: 1 });
+    }
+    const s = list.at(-1);
+    s.parts.push(part);
+    s.rate = Math.max(s.rate, 2 ** ((midi - s.midi) / 12));
+    previous = midi;
+  }
+  return list;
+}
+
 export class Session {
   constructor() { this.nodes = []; this.closed = false; }
 
   /** Tem de ser chamado a partir de um toque na tela (exigência do iPhone). */
-  async open({ mic, onPitch, onAudio }) {
+  async open(options) {
+    const bank = sound.timbre.startsWith('sf:') ? loadBank().catch(() => null) : null; // sem ela, soa o timbre do app
+    await this.start(options);
+    this.bank = await bank;
+    this.instrument = sound.timbre;
+  }
+
+  async start({ mic, onPitch, onAudio }) {
     // Safari: avisa que vamos tocar e gravar ao mesmo tempo.
     if (navigator.audioSession) navigator.audioSession.type = mic ? 'play-and-record' : 'playback';
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -71,6 +97,7 @@ export class Session {
 
   /** Um som contínuo por um caminho de notas [[midi, segundos, desliza?]]. Devolve o instante em que acaba. */
   tone(out, path, start, level) {
+    if (this.bank) return this.sampled(out, path, start, level);
     const { ctx } = this;
     this.timbre ??= timbreOf(sound.timbre);
     const { harmonics, attack, sustain } = this.timbre;
@@ -102,6 +129,39 @@ export class Session {
     osc.stop(t);
     this.nodes.push(osc);
     return t;
+  }
+
+  /** O mesmo, com as notas da soundfont. Cada nota nova soa de novo; o trecho que desliza estica a anterior. */
+  sampled(out, path, start, level) {
+    let t = start;
+    for (const { midi, from, parts, rate } of strokes(path)) {
+      const length = parts.reduce((sum, [, dur]) => sum + dur, 0);
+      const src = this.ctx.createBufferSource();
+      const g = this.ctx.createGain();
+      src.buffer = noteBuffer(this.bank, this.ctx, this.instrument, midi, length * rate);
+      src.playbackRate.setValueAtTime(2 ** ((from - midi) / 12), t);
+      let at = t;
+      for (const [to, dur, slide] of parts) {
+        if (slide) src.playbackRate.exponentialRampToValueAtTime(2 ** ((to - midi) / 12), at + dur);
+        at += dur;
+      }
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + 0.005);
+      g.gain.setValueAtTime(level, Math.max(t + 0.005, at - 0.07));
+      g.gain.linearRampToValueAtTime(0, at - 0.01);
+      src.connect(g).connect(out);
+      src.start(t);
+      src.stop(at);
+      this.nodes.push(src);
+      t = at;
+    }
+    return t;
+  }
+
+  /** Gera antes as notas da soundfont, para a geração não atrasar o começo. notes: [[midi, segundos]] */
+  warm(notes) {
+    if (!this.bank) return;
+    for (const [midi, seconds] of notes) noteBuffer(this.bank, this.ctx, this.instrument, midi, seconds);
   }
 
   /** Lições: toca o caminho direto na saída. */
@@ -170,6 +230,9 @@ export class Session {
   play(song, { voiceId, from, to, bpm, volMe, volOthers, lead = [], cue = 0, ticks = [], notes = true }) {
     const { ctx } = this;
     const sec = 60 / bpm;
+    this.warm((notes ? song.voices : []).flatMap((v) => v.notes.filter((n) => n.beat >= from && n.beat < to).map((n) => [n.midi, n.dur * sec])));
+    const first = cue ? song.voices.find((v) => v.id === voiceId).notes.find((n) => n.beat >= from) : null;
+    if (first) this.warm([[first.midi, sec * 1.7]]);
     const t0 = ctx.currentTime + 0.25 + (from - (lead[0] ?? from)) * sec;
     const { out: master } = this;
     this.me = ctx.createGain();
@@ -194,10 +257,7 @@ export class Session {
     const at = (b) => t0 + (b - from) * sec;
     lead.forEach((b, i) => this.click(master, at(b), i === 0));
     for (const b of ticks) this.tick(master, at(b));
-    if (cue) {
-      const first = song.voices.find((v) => v.id === voiceId).notes.find((n) => n.beat >= from);
-      if (first) note(master, first.midi, at(lead[0]) + 0.08, sec * 1.7, cue);
-    }
+    if (first) note(master, first.midi, at(lead[0]) + 0.08, sec * 1.7, cue);
     return t0;
   }
 
@@ -205,6 +265,7 @@ export class Session {
   mix(song, tracks, from = 0) {
     const { ctx } = this;
     const sec = 60 / song.bpm;
+    this.warm(tracks.flatMap((t) => t.voice.notes.filter((n) => n.beat * sec >= from).map((n) => [n.midi, n.dur * sec])));
     const t0 = ctx.currentTime + 0.25; // instante em que soa a posição `from`
     const { out: master } = this;
     this.levels = new Map();

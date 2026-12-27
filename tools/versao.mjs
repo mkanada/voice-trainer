@@ -9,7 +9,7 @@ const root = process.argv[2] || fileURLToPath(new URL('../app', import.meta.url)
 const files = (await readdir(root, { recursive: true, withFileTypes: true }))
   .filter((f) => f.isFile() && !f.name.startsWith('_') && !f.name.startsWith('.'))
   .map((f) => join(f.parentPath, f.name).slice(root.replace(/[\\/]$/, '').length + 1).split(sep).join('/'))
-  .filter((f) => f !== 'sw.js').sort();
+  .filter((f) => f !== 'sw.js' && !f.startsWith('sf/')).sort(); // a soundfont tem cópia própria (js/soundfont.js)
 
 const path = join(root, 'sw.js');
 const old = await readFile(path, 'utf8');

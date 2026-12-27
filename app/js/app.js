@@ -1,6 +1,7 @@
 import { applyUpdate, startUpdates } from './pwa.js';
 import { Session, setTimbre, setVolume } from './audio.js';
-import { TIMBRES } from './sound.js';
+import { TIMBRES, families } from './sound.js';
+import { customName, loadBank, useBundled, useFile } from './soundfont.js';
 import { Roll } from './roll.js';
 import { createGroup } from './group.js';
 import { createEnsemble } from './ensemble.js';
@@ -443,6 +444,7 @@ async function showFormats() {
 // ---------- ajustes ----------
 setVolume(prefs.volume);
 setTimbre(prefs.timbre);
+loadBank().catch(() => {}); // baixa já, para funcionar depois sem internet
 /** O mesmo volume aparece no treino, no conjunto e nas lições. */
 const volumes = document.querySelectorAll('.master-volume');
 for (const input of volumes) {
@@ -454,14 +456,61 @@ for (const input of volumes) {
     for (const other of volumes) other.value = prefs.volume;
   };
 }
-$('timbre').replaceChildren(...TIMBRES.map((t) => new Option(t.name, t.id)));
+const optgroup = (label, items) => {
+  const g = document.createElement('optgroup');
+  g.label = label;
+  g.append(...items.map((t) => new Option(t.name, t.id)));
+  return g;
+};
+/** Primeiro os sons do app; os da soundfont entram quando ela termina de abrir. */
+async function fillTimbres(message = '') {
+  const select = $('timbre');
+  const show = (groups, text) => {
+    select.replaceChildren(optgroup('Do app (leves)', TIMBRES), ...groups);
+    // O instrumento escolhido pode ainda não ter aberto.
+    if (![...select.options].some((o) => o.value === prefs.timbre)) select.add(new Option('Instrumento escolhido', prefs.timbre));
+    select.value = prefs.timbre;
+    $('font-info').textContent = text;
+  };
+  show([], 'Abrindo os instrumentos…');
+  try {
+    const bank = await loadBank();
+    // Outra soundfont pode não ter o instrumento escolhido: passa a valer o primeiro dela.
+    if (prefs.timbre.startsWith('sf:') && bank.find(prefs.timbre).id !== prefs.timbre) {
+      prefs.timbre = bank.instruments[0].id;
+      save();
+      setTimbre(prefs.timbre);
+    }
+    const name = customName() ?? 'TimGM6mb (GPL-2)';
+    show(families(bank.instruments).map((f) => optgroup(f.name, f.list)), message || `${bank.instruments.length} instrumentos da soundfont ${name}.`);
+  } catch {
+    show([], 'Os instrumentos da soundfont ainda não foram baixados. Ligue a internet e abra os Ajustes de novo.');
+  }
+  $('font-default').hidden = !customName();
+}
+$('font-pick').onclick = () => $('font-file').click();
+$('font-file').onchange = async (e) => {
+  const [file] = e.target.files;
+  e.target.value = '';
+  if (!file) return;
+  $('font-info').textContent = 'Abrindo o arquivo…';
+  try {
+    await useFile(file);
+    await fillTimbres();
+  } catch {
+    await fillTimbres('Não consegui usar esse arquivo. Escolha uma soundfont .sf2, .sf3 ou .dls.');
+  }
+};
+$('font-default').onclick = async () => { await useBundled().catch(() => {}); await fillTimbres(); };
 let sample = null; // amostra do som escolhido
 async function playSample() {
   sample?.close();
   const s = sample = new Session();
   try { await s.open({ mic: false }); } catch (e) { explain(e); return; }
   if (sample !== s) return;
-  s.path([[60, 0.5], [64, 0.5], [67, 1]], s.ctx.currentTime + 0.1);
+  const notes = [[60, 0.5], [64, 0.5], [67, 1]];
+  s.warm(notes);
+  s.path(notes, s.ctx.currentTime + 0.1);
   setTimeout(() => s.close(), 2500);
 }
 $('timbre').onchange = (e) => { prefs.timbre = e.target.value; save(); setTimbre(prefs.timbre); playSample(); };
@@ -469,7 +518,7 @@ $('timbre-hear').onclick = playSample;
 $('settings').addEventListener('close', () => sample?.close());
 function fillSettings() {
   $('speed').value = prefs.speed;
-  $('timbre').value = prefs.timbre;
+  fillTimbres();
   $('level').value = prefs.level;
   $('vol-me').value = prefs.volMe;
   $('vol-others').value = prefs.volOthers;

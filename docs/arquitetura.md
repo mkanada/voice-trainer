@@ -1,12 +1,14 @@
 # Como funciona
 
-App em `app/`, em JavaScript puro, sem etapa de compilação e sem dependências. A central de gravações, em `server/api.js`, está descrita em [central.md](central.md). Os arquivos marcados com ● não usam tela nem som e são cobertos por `npm test`.
+App em `app/`, em JavaScript puro, sem etapa de compilação. A única biblioteca de fora é a que lê a soundfont (veja [Sons](#sons)). A central de gravações, em `server/api.js`, está descrita em [central.md](central.md). Os arquivos marcados com ● não usam tela nem som e são cobertos por `npm test`.
 
 | Arquivo | Função |
 |---|---|
 | `js/app.js` | telas e fluxo do treino, resultado, ajustes |
 | `js/audio.js` | toca as vozes, metrônomo, mistura do conjunto, volume geral e captura do microfone |
-| `js/sound.js` ● | timbres das notas e escala do volume |
+| `js/sound.js` ● | timbres do app, famílias de instrumentos e escala do volume |
+| `js/bank.js` ● | lê a soundfont e gera o áudio das notas |
+| `js/soundfont.js` | qual soundfont usar (a do app ou a do aparelho) e notas já geradas |
 | `js/worklet.js` | recebe as amostras do microfone na linha de áudio |
 | `js/pitch.js` ● | descobre a nota cantada |
 | `js/scoring.js` ● | compara com a música, tolerâncias, atraso |
@@ -31,6 +33,15 @@ App em `app/`, em JavaScript puro, sem etapa de compilação e sem dependências
 - O app procura versão nova ao abrir, ao voltar para a frente, quando a internet volta e a cada 30 minutos.
 - A versão nova é baixada inteira e só entra na **tela inicial**, sem interromper treino nem perder gravação. Sem internet, vale a versão guardada.
 - Em `localhost` o `sw.js` não usa a cópia guardada. Para testar o uso sem internet, abra por `http://127.0.0.1:5199`.
+
+## Sons
+Há os seis timbres do app, feitos com osciladores, e os instrumentos de uma soundfont.
+
+- A do app é a `sf/TimGM6mb.sf2` (6 MB, GPL-2; aviso em `sf/TimGM6mb.copyright`). Ela é baixada ao abrir o app e fica numa cópia própria (`som`), fora das versões do `sw.js`, para não baixar de novo a cada atualização. **Para trocá-la, mude também o nome do arquivo.**
+- A pessoa pode escolher outra do aparelho (`.sf2`, `.sf3` ou `.dls`), guardada só nele.
+- Cada nota é gerada inteira antes de tocar (`js/bank.js`) e tocada como um trecho de áudio. Sem reverberação nem coro. O volume é igualado por instrumento, medido no Dó central.
+- A biblioteca é o [SpessaSynth](https://github.com/spessasus/spessasynth_core) (Apache-2.0), em `vendor/`, gerada por `tools/soundfont-lib.sh`.
+- Alguns instrumentos da TimGM6mb não servem de guia: percussão, ruídos e alguns sinos não têm altura clara, e órgãos e harmônicos de guitarra soam uma ou duas oitavas fora.
 
 ## Detecção da nota
 Algoritmo YIN, de 65 a 1100 Hz, cerca de 47 medidas por segundo. Os testes exigem erro menor que 0,1 semitom do Mi grave (E2) ao Fá agudo (F5), inclusive com o som sem graves típico de microfone de celular. O navegador é instruído a desligar cancelamento de eco, redução de ruído e ganho automático.
